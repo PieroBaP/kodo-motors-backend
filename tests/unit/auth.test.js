@@ -1,94 +1,100 @@
-// Unitarias de autenticación (401) y autorización (403): se les pasa un req falso y un next simulado
+// Unitarias de autenticación (401) y autorización (403) con JWT: req falso y next simulado.
+const jwt = require('jsonwebtoken');
 const { autenticar, autorizar } = require('../../src/middlewares/auth');
 const { UnauthorizedError, ForbiddenError } = require('../../src/middlewares/errors/AppError');
-
-const LLAVE = 'llave-solo-para-pruebas';
+const { EMISOR, AUDIENCIA } = require('../../src/services/tokens.service');
+const { tokenDe } = require('../helpers/sesion');
 
 // req mínimo: Express busca las cabeceras sin distinguir mayúsculas
-const peticion = (cabeceras = {}) => ({ header: (nombre) => cabeceras[nombre.toLowerCase()] });
+const peticion = (cabeceras = {}) => {
+  const normalizadas = Object.fromEntries(Object.entries(cabeceras).map(([k, v]) => [k.toLowerCase(), v]));
+  return { header: (nombre) => normalizadas[nombre.toLowerCase()] };
+};
 
-const llaveOriginal = process.env.API_KEY;
-beforeEach(() => { process.env.API_KEY = LLAVE; });
-afterAll(() => {
-  if (llaveOriginal === undefined) delete process.env.API_KEY;
-  else process.env.API_KEY = llaveOriginal;
-});
+const firmar = (datos, opciones = {}, secreto = process.env.JWT_SECRET) =>
+  jwt.sign(datos, secreto, { subject: '7', issuer: EMISOR, audience: AUDIENCIA, expiresIn: 60, ...opciones });
 
-describe('autenticar · cabecera x-api-key', () => {
-  test('llave correcta: continúa sin error', () => {
+const errorDe = (req) => {
+  const next = jest.fn();
+  autenticar(req, {}, next);
+  return next.mock.calls[0][0];
+};
+
+describe('autenticar · token Bearer', () => {
+  test('token válido: continúa y deja el usuario en req.usuario', () => {
+    const req = peticion({ Authorization: `Bearer ${tokenDe('asesor')}` });
     const next = jest.fn();
 
-    autenticar(peticion({ 'x-api-key': LLAVE }), {}, next);
+    autenticar(req, {}, next);
 
-    expect(next).toHaveBeenCalledWith(); // next() sin argumentos = seguir a la ruta
+    expect(next).toHaveBeenCalledWith();
+    expect(req.usuario).toMatchObject({ id: 3, rol: 'asesor', sede_id: 1 });
   });
 
   test.each([
-    ['sin cabecera', {}, 'Falta x-api-key'],
-    ['cabecera vacía', { 'x-api-key': '' }, 'Falta x-api-key'],
-    ['llave equivocada', { 'x-api-key': 'otra-llave-cualquiera' }, 'Llave inválida'],
-    ['llave casi igual (un carácter menos)', { 'x-api-key': LLAVE.slice(0, -1) }, 'Llave inválida'],
-    ['llave correcta con mayúsculas cambiadas', { 'x-api-key': LLAVE.toUpperCase() }, 'Llave inválida'],
-  ])('%s → 401 NO_AUTENTICADO', (_nombre, cabeceras, mensaje) => {
-    const next = jest.fn();
+    ['sin cabecera', {}, 'Falta el token de acceso'],
+    ['cabecera vacía', { Authorization: '' }, 'Falta el token de acceso'],
+    ['otro esquema (Basic)', { Authorization: 'Basic dXN1YXJpbzpjbGF2ZQ==' }, 'Falta el token de acceso'],
+    ['Bearer sin token', { Authorization: 'Bearer' }, 'Falta el token de acceso'],
+    ['texto que no es JWT', { Authorization: 'Bearer hola' }, 'Token de acceso inválido'],
+  ])('%s → 401', (_caso, cabeceras, mensaje) => {
+    const error = errorDe(peticion(cabeceras));
 
-    autenticar(peticion(cabeceras), {}, next);
-
-    const error = next.mock.calls[0][0];
     expect(error).toBeInstanceOf(UnauthorizedError);
-    expect(error).toMatchObject({ estado: 401, tipo: 'NO_AUTENTICADO', message: mensaje });
+    expect(error.message).toBe(mensaje);
   });
 
-  test('el mensaje de error nunca contiene la llave real', () => {
-    const next = jest.fn();
+  test('token vencido → 401 "venció"', () => {
+    const token = firmar({ rol: 'admin' }, { expiresIn: -10 });
 
-    autenticar(peticion({ 'x-api-key': 'otra' }), {}, next);
-
-    expect(next.mock.calls[0][0].message).not.toContain(LLAVE);
+    expect(errorDe(peticion({ Authorization: `Bearer ${token}` })).message).toBe('El token de acceso venció');
   });
 
-  test('si el servidor no tiene API_KEY configurada, nadie entra (ni con la llave antigua del código)', () => {
-    delete process.env.API_KEY;
-    const next = jest.fn();
+  test('firmado con otro secreto → 401', () => {
+    const token = firmar({ rol: 'admin' }, {}, 'otro-secreto-de-un-atacante-de-32-caracteres!!');
 
-    autenticar(peticion({ 'x-api-key': 'kodo-api-key-2026' }), {}, next);
+    expect(errorDe(peticion({ Authorization: `Bearer ${token}` }))).toBeInstanceOf(UnauthorizedError);
+  });
 
-    expect(next.mock.calls[0][0]).toBeInstanceOf(UnauthorizedError);
+  test('algoritmo "none" (sin firma) → 401', () => {
+    const token = jwt.sign({ rol: 'admin', sub: '7', iss: EMISOR, aud: AUDIENCIA }, null, { algorithm: 'none' });
+
+    expect(errorDe(peticion({ Authorization: `Bearer ${token}` }))).toBeInstanceOf(UnauthorizedError);
+  });
+
+  test('de otro emisor → 401', () => {
+    const token = firmar({ rol: 'admin' }, { issuer: 'otra-api' });
+
+    expect(errorDe(peticion({ Authorization: `Bearer ${token}` }))).toBeInstanceOf(UnauthorizedError);
   });
 });
 
-describe('autorizar · cabecera x-rol', () => {
-  test('el rol permitido continúa', () => {
+describe('autorizar · el rol sale del token', () => {
+  const conUsuario = (rol, cabeceras = {}) => ({ ...peticion(cabeceras), usuario: { id: 1, rol } });
+
+  test('rol incluido: continúa', () => {
     const next = jest.fn();
-
-    autorizar('admin')(peticion({ 'x-rol': 'admin' }), {}, next);
-
+    autorizar('admin', 'gerente')(conUsuario('gerente'), {}, next);
     expect(next).toHaveBeenCalledWith();
   });
 
-  test.each([
-    ['otro rol', { 'x-rol': 'recepcion' }],
-    ['sin rol', {}],
-    ['rol con mayúsculas', { 'x-rol': 'ADMIN' }],
-  ])('%s → 403 SIN_PERMISO', (_nombre, cabeceras) => {
+  test('rol no incluido → 403 con los roles requeridos', () => {
     const next = jest.fn();
-
-    autorizar('admin')(peticion(cabeceras), {}, next);
-
+    autorizar('admin')(conUsuario('tecnico'), {}, next);
     const error = next.mock.calls[0][0];
     expect(error).toBeInstanceOf(ForbiddenError);
-    expect(error).toMatchObject({ estado: 403, tipo: 'SIN_PERMISO' });
+    expect(error.message).toBe('Requiere rol: admin');
   });
 
-  test('acepta cualquiera de varios roles y los nombra en el mensaje', () => {
-    const soloStaff = autorizar('admin', 'jefe_taller');
-    const pasa = jest.fn();
-    const noPasa = jest.fn();
+  test('la cabecera x-rol se ignora: no sube privilegios', () => {
+    const next = jest.fn();
+    autorizar('admin')(conUsuario('tecnico', { 'x-rol': 'admin' }), {}, next);
+    expect(next.mock.calls[0][0]).toBeInstanceOf(ForbiddenError);
+  });
 
-    soloStaff(peticion({ 'x-rol': 'jefe_taller' }), {}, pasa);
-    soloStaff(peticion({ 'x-rol': 'recepcion' }), {}, noPasa);
-
-    expect(pasa).toHaveBeenCalledWith();
-    expect(noPasa.mock.calls[0][0].message).toBe('Requiere rol: admin o jefe_taller');
+  test('sin autenticar antes → 401', () => {
+    const next = jest.fn();
+    autorizar('admin')(peticion(), {}, next);
+    expect(next.mock.calls[0][0]).toBeInstanceOf(UnauthorizedError);
   });
 });

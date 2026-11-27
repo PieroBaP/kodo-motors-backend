@@ -14,23 +14,15 @@ async function existeActivo(tabla, columnaActiva, id) {
   return rows.length > 0;
 }
 
-async function existeVehiculo(id) {
-  const [rows] = await pool.query('SELECT id FROM vehiculos WHERE id = ? LIMIT 1', [id]);
-  return rows.length > 0;
-}
 
 const existeSede = (id) => existeActivo('sedes', 'activa', id);
 const existeServicio = (id) => existeActivo('servicios', 'activo', id);
+// Un vehículo dado de baja ya no puede agendar citas (Fase 2)
+const existeVehiculo = (id) => existeActivo('vehiculos', 'activo', id);
 
-/** Listado simple para que el cliente sepa qué vehiculo_id usar al crear una reserva. */
-async function listarVehiculos() {
-  const [rows] = await pool.query('SELECT id, placa, modelo, anio, contacto_id FROM vehiculos ORDER BY placa');
-  return rows;
-}
 
 module.exports = {
   existeSede,
   existeServicio,
   existeVehiculo,
-  listarVehiculos,
 };

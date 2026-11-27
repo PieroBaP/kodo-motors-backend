@@ -1,5 +1,7 @@
 # Pruebas de los módulos Sedes y Servicios
 
+> **Actualización (Fase 1, 2026-11-26):** la llave `x-api-key` y la cabecera `x-rol` se reemplazaron por inicio de sesión con JWT. Este documento se conserva como evidencia de la EE3; el esquema vigente está en [SEGURIDAD.md](SEGURIDAD.md).
+
 Evidencia Evaluativa 3 · Entregable 2. Pruebas unitarias y de integración con **Jest + Supertest**,
 y pruebas manuales con aserciones en **Postman**.
 

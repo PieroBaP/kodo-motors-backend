@@ -18,7 +18,7 @@ class HttpError extends Error {
     } else {
       switch (this.status) {
         case 400:
-          this.tipo = errores && Array.isArray(errores) ? 'VALIDACION' : 'SOLICITUD_INVALIDA';
+          this.tipo = Array.isArray(errores) && errores.length > 0 ? 'VALIDACION' : 'SOLICITUD_INVALIDA';
           break;
         case 401:
           this.tipo = 'NO_AUTENTICADO';

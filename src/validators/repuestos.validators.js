@@ -79,6 +79,11 @@ const reglasFiltrosRepuesto = () => [
   query('bajo_stock').optional()
     .isString().withMessage('El filtro bajo_stock debe ser un solo valor').bail()
     .isIn(['true', 'false', '1', '0']).withMessage('bajo_stock debe ser true, false, 1 o 0'),
+
+  // El repositorio solo reconoce 'true': cualquier otro valor se ignoraría en silencio.
+  query('incluir_inactivos').optional()
+    .isString().withMessage('El filtro incluir_inactivos debe ser un solo valor').bail()
+    .isIn(['true', 'false']).withMessage('incluir_inactivos debe ser true o false'),
 ];
 
 module.exports = { reglasRepuesto, reglasFiltrosRepuesto, reglasFiltrosRepuestos: reglasFiltrosRepuesto };

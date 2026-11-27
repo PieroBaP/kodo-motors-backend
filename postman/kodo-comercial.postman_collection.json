@@ -1,0 +1,1199 @@
+{
+  "info": {
+    "name": "Kodo Motors · Comercial: promociones, cotizaciones, pruebas de manejo y recordatorios (Fase 4)",
+    "description": "Los 4 servicios que faltaban, con la regla de negocio principal de cada uno.\n\nAntes de ejecutar: define **adminEmail** y **adminPassword** en tu entorno de Postman y levanta la API (npm run dev). Genera sus propios datos (teléfono, placa y código únicos): se puede correr varias veces.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "adminEmail",
+      "value": ""
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "sufijo",
+      "value": ""
+    },
+    {
+      "key": "telefono",
+      "value": ""
+    },
+    {
+      "key": "placa",
+      "value": ""
+    },
+    {
+      "key": "codigo",
+      "value": ""
+    },
+    {
+      "key": "hoy",
+      "value": ""
+    },
+    {
+      "key": "enUnMes",
+      "value": ""
+    },
+    {
+      "key": "fechaPrueba",
+      "value": ""
+    },
+    {
+      "key": "horaPrueba",
+      "value": ""
+    },
+    {
+      "key": "clienteId",
+      "value": ""
+    },
+    {
+      "key": "vehiculoId",
+      "value": ""
+    },
+    {
+      "key": "promocionId",
+      "value": ""
+    },
+    {
+      "key": "cotizacionId",
+      "value": ""
+    },
+    {
+      "key": "pruebaId",
+      "value": ""
+    },
+    {
+      "key": "recordatorioId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "00 · Sesión y datos de partida",
+      "item": [
+        {
+          "name": "Login admin (guarda accessToken)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('accessToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Cliente sin WhatsApp ni email",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');",
+                  "const n = String(Date.now());",
+                  "pm.collectionVariables.set('sufijo', n.slice(-6));",
+                  "pm.collectionVariables.set('telefono', '9' + n.slice(-8));",
+                  "pm.collectionVariables.set('placa', 'C' + n.slice(-5, -3) + '-' + n.slice(-3));",
+                  "pm.collectionVariables.set('codigo', 'P' + n.slice(-7));",
+                  "const hoy = new Date();",
+                  "pm.collectionVariables.set('hoy', iso(hoy));",
+                  "const mes = new Date(); mes.setDate(mes.getDate() + 30); pm.collectionVariables.set('enUnMes', iso(mes));",
+                  "// Prueba de manejo entre 2 y 25 días, nunca domingo, de 08:00 a 16:00 (la sede cierra a las 18:00)",
+                  "const d = new Date(); d.setDate(d.getDate() + 2 + Math.floor(Math.random() * 24));",
+                  "if (d.getDay() === 0) d.setDate(d.getDate() + 1);",
+                  "pm.collectionVariables.set('fechaPrueba', iso(d));",
+                  "pm.collectionVariables.set('horaPrueba', String(8 + Math.floor(Math.random() * 9)).padStart(2, '0') + ':00');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('clienteId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Cliente Comercial\",\n  \"telefono\": \"{{telefono}}\",\n  \"acepta_whatsapp\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/clientes"
+          }
+        },
+        {
+          "name": "Vehículo del cliente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('vehiculoId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"placa\": \"{{placa}}\",\n  \"modelo\": \"CX-30\",\n  \"anio\": 2025,\n  \"kilometraje\": 500,\n  \"contacto_id\": \"{{clienteId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/vehiculos"
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 · Promociones",
+      "item": [
+        {
+          "name": "PR01 · POST promoción (código en minúsculas)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('codigoMinusculas', pm.collectionVariables.get('codigo').toLowerCase());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('promocionId', pm.response.json().id);",
+                  "pm.test('vigente = true', () => pm.expect(pm.response.json().vigente).to.eql(true));",
+                  "pm.test('código guardado en mayúsculas', () => pm.expect(pm.response.json().codigo).to.eql(pm.collectionVariables.get('codigo')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{codigoMinusculas}}\",\n  \"descripcion\": \"Promoción de prueba Newman\",\n  \"servicio_id\": 4,\n  \"descuento_pct\": 25,\n  \"fecha_inicio\": \"{{hoy}}\",\n  \"fecha_fin\": \"{{enUnMes}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/promociones"
+          }
+        },
+        {
+          "name": "PR02 · REGLA · fecha de fin antes del inicio → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 400', () => pm.response.to.have.status(400));",
+                  "pm.test('tipo = SOLICITUD_INVALIDA', () => pm.expect(pm.response.json().tipo).to.eql('SOLICITUD_INVALIDA'));",
+                  "pm.test('el mensaje dice \"no puede ser anterior\"', () => pm.expect(pm.response.json().mensaje).to.include('no puede ser anterior'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"X{{sufijo}}\",\n  \"descripcion\": \"Fechas al revés\",\n  \"descuento_pct\": 10,\n  \"fecha_inicio\": \"{{enUnMes}}\",\n  \"fecha_fin\": \"{{hoy}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/promociones"
+          }
+        },
+        {
+          "name": "PR03 · código repetido → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 409', () => pm.response.to.have.status(409));",
+                  "pm.test('tipo = CONFLICTO', () => pm.expect(pm.response.json().tipo).to.eql('CONFLICTO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{codigo}}\",\n  \"descripcion\": \"Código repetido\",\n  \"descuento_pct\": 10,\n  \"fecha_inicio\": \"{{hoy}}\",\n  \"fecha_fin\": \"{{enUnMes}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/promociones"
+          }
+        },
+        {
+          "name": "PR04 · descuento de 150 % → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error en descuento_pct', () => pm.expect(pm.response.json().errores.map((e) => e.campo)).to.include('descuento_pct'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"Y{{sufijo}}\",\n  \"descripcion\": \"Descuento imposible\",\n  \"descuento_pct\": 150,\n  \"fecha_inicio\": \"{{hoy}}\",\n  \"fecha_fin\": \"{{enUnMes}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/promociones"
+          }
+        },
+        {
+          "name": "PR05 · GET vigentes del servicio 4",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.test('aparece la nueva', () => pm.expect(pm.response.json().map((p) => p.codigo)).to.include(pm.collectionVariables.get('codigo')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/promociones?vigentes=true&servicio_id=4"
+          }
+        },
+        {
+          "name": "PR06 · DELETE la desactiva → 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/promociones/{{promocionId}}"
+          }
+        },
+        {
+          "name": "PR07 · desactivada ya no se encuentra → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 404', () => pm.response.to.have.status(404));",
+                  "pm.test('tipo = NO_ENCONTRADO', () => pm.expect(pm.response.json().tipo).to.eql('NO_ENCONTRADO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/promociones/{{promocionId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 · Cotizaciones",
+      "item": [
+        {
+          "name": "CO01 · REGLA · el cliente intenta poner el precio → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error en precio_lista', () => pm.expect(pm.response.json().errores.map((e) => e.campo)).to.include('precio_lista'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contacto_id\": \"{{clienteId}}\",\n  \"catalogo_id\": 4,\n  \"forma_pago\": \"credito\",\n  \"precio_lista\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/cotizaciones"
+          }
+        },
+        {
+          "name": "CO02 · POST cotización CX-5: el precio sale del catálogo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('cotizacionId', pm.response.json().id);",
+                  "pm.test('precio_lista = 39990', () => pm.expect(pm.response.json().precio_lista).to.eql(39990));",
+                  "pm.test('precio_final = 37990.5', () => pm.expect(pm.response.json().precio_final).to.eql(37990.5));",
+                  "pm.test('estado = vigente', () => pm.expect(pm.response.json().estado).to.eql(\"vigente\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contacto_id\": \"{{clienteId}}\",\n  \"catalogo_id\": 4,\n  \"descuento_pct\": 5,\n  \"forma_pago\": \"credito\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/cotizaciones"
+          }
+        },
+        {
+          "name": "CO03 · otra vigente para el mismo auto → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 409', () => pm.response.to.have.status(409));",
+                  "pm.test('el mensaje dice \"vigente\"', () => pm.expect(pm.response.json().mensaje).to.include('vigente'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contacto_id\": \"{{clienteId}}\",\n  \"catalogo_id\": 4,\n  \"forma_pago\": \"contado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/cotizaciones"
+          }
+        },
+        {
+          "name": "CO04 · auto sin stock (CX-50) → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 409', () => pm.response.to.have.status(409));",
+                  "pm.test('el mensaje dice \"no tiene stock\"', () => pm.expect(pm.response.json().mensaje).to.include('no tiene stock'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contacto_id\": \"{{clienteId}}\",\n  \"catalogo_id\": 5,\n  \"forma_pago\": \"contado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/cotizaciones"
+          }
+        },
+        {
+          "name": "CO05 · descuento sobre el tope del 10 % → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error en descuento_pct', () => pm.expect(pm.response.json().errores.map((e) => e.campo)).to.include('descuento_pct'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descuento_pct\": 15\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/cotizaciones/{{cotizacionId}}"
+          }
+        },
+        {
+          "name": "CO06 · PATCH aceptada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.test('estado = aceptada', () => pm.expect(pm.response.json().estado).to.eql(\"aceptada\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"aceptada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/cotizaciones/{{cotizacionId}}"
+          }
+        },
+        {
+          "name": "CO07 · aceptada es final → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 409', () => pm.response.to.have.status(409));",
+                  "pm.test('el mensaje dice \"ya no puede cambiar\"', () => pm.expect(pm.response.json().mensaje).to.include('ya no puede cambiar'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"rechazada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/cotizaciones/{{cotizacionId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 · Pruebas de manejo",
+      "item": [
+        {
+          "name": "PM01 · POST prueba de manejo CX-30 en Surquillo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('pruebaId', pm.response.json().id);",
+                  "pm.test('estado = solicitada', () => pm.expect(pm.response.json().estado).to.eql(\"solicitada\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"catalogo_id\": 3,\n  \"sede_id\": 1,\n  \"contacto_id\": \"{{clienteId}}\",\n  \"fecha\": \"{{fechaPrueba}}\",\n  \"hora\": \"{{horaPrueba}}\",\n  \"licencia\": \"q{{sufijo}}00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/pruebas-manejo"
+          }
+        },
+        {
+          "name": "PM02 · REGLA · el mismo auto, sede y hora → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 409', () => pm.response.to.have.status(409));",
+                  "pm.test('el mensaje dice \"Ese auto ya tiene una prueba\"', () => pm.expect(pm.response.json().mensaje).to.include('Ese auto ya tiene una prueba'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"catalogo_id\": 3,\n  \"sede_id\": 1,\n  \"contacto_id\": 1,\n  \"fecha\": \"{{fechaPrueba}}\",\n  \"hora\": \"{{horaPrueba}}\",\n  \"licencia\": \"Q12345678\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/pruebas-manejo"
+          }
+        },
+        {
+          "name": "PM03 · fuera del horario de la sede → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 400', () => pm.response.to.have.status(400));",
+                  "pm.test('el mensaje dice \"horario\"', () => pm.expect(pm.response.json().mensaje).to.include('horario'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"catalogo_id\": 3,\n  \"sede_id\": 1,\n  \"contacto_id\": 1,\n  \"fecha\": \"{{fechaPrueba}}\",\n  \"hora\": \"17:30\",\n  \"licencia\": \"Q12345678\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/pruebas-manejo"
+          }
+        },
+        {
+          "name": "PM04 · licencia sin formato → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error en licencia', () => pm.expect(pm.response.json().errores.map((e) => e.campo)).to.include('licencia'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"catalogo_id\": 3,\n  \"sede_id\": 1,\n  \"contacto_id\": 1,\n  \"fecha\": \"{{fechaPrueba}}\",\n  \"hora\": \"{{horaPrueba}}\",\n  \"licencia\": \"12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/pruebas-manejo"
+          }
+        },
+        {
+          "name": "PM05 · PATCH confirmada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.test('estado = confirmada', () => pm.expect(pm.response.json().estado).to.eql(\"confirmada\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"confirmada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/pruebas-manejo/{{pruebaId}}"
+          }
+        },
+        {
+          "name": "PM06 · realizada antes de la fecha → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 409', () => pm.response.to.have.status(409));",
+                  "pm.test('el mensaje dice \"aún no\"', () => pm.expect(pm.response.json().mensaje).to.include('aún no'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"realizada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/pruebas-manejo/{{pruebaId}}"
+          }
+        },
+        {
+          "name": "PM07 · PATCH cancelada (libera el horario)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.test('estado = cancelada', () => pm.expect(pm.response.json().estado).to.eql(\"cancelada\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"cancelada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/pruebas-manejo/{{pruebaId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 · Recordatorios",
+      "item": [
+        {
+          "name": "RE01 · REGLA · por WhatsApp a quien no lo acepta → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 409', () => pm.response.to.have.status(409));",
+                  "pm.test('el mensaje dice \"no acepta mensajes por WhatsApp\"', () => pm.expect(pm.response.json().mensaje).to.include('no acepta mensajes por WhatsApp'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehiculo_id\": \"{{vehiculoId}}\",\n  \"servicio_id\": 1,\n  \"fecha_programada\": \"{{enUnMes}}\",\n  \"canal\": \"whatsapp\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/recordatorios"
+          }
+        },
+        {
+          "name": "RE02 · por email a quien no tiene email → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 409', () => pm.response.to.have.status(409));",
+                  "pm.test('el mensaje dice \"no tiene email\"', () => pm.expect(pm.response.json().mensaje).to.include('no tiene email'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehiculo_id\": \"{{vehiculoId}}\",\n  \"servicio_id\": 1,\n  \"fecha_programada\": \"{{enUnMes}}\",\n  \"canal\": \"email\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/recordatorios"
+          }
+        },
+        {
+          "name": "RE03 · POST por llamada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('recordatorioId', pm.response.json().id);",
+                  "pm.test('estado = pendiente', () => pm.expect(pm.response.json().estado).to.eql(\"pendiente\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehiculo_id\": \"{{vehiculoId}}\",\n  \"servicio_id\": 1,\n  \"fecha_programada\": \"{{enUnMes}}\",\n  \"canal\": \"llamada\",\n  \"nota\": \"Primer mantenimiento\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/recordatorios"
+          }
+        },
+        {
+          "name": "RE04 · REGLA · otro pendiente igual → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 409', () => pm.response.to.have.status(409));",
+                  "pm.test('el mensaje dice \"Ya hay un recordatorio pendiente\"', () => pm.expect(pm.response.json().mensaje).to.include('Ya hay un recordatorio pendiente'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehiculo_id\": \"{{vehiculoId}}\",\n  \"servicio_id\": 1,\n  \"fecha_programada\": \"{{enUnMes}}\",\n  \"canal\": \"llamada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/recordatorios"
+          }
+        },
+        {
+          "name": "RE05 · PATCH enviado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.test('estado = enviado', () => pm.expect(pm.response.json().estado).to.eql(\"enviado\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"enviado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/recordatorios/{{recordatorioId}}"
+          }
+        },
+        {
+          "name": "RE06 · PATCH agendado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.test('estado = agendado', () => pm.expect(pm.response.json().estado).to.eql(\"agendado\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"agendado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/recordatorios/{{recordatorioId}}"
+          }
+        },
+        {
+          "name": "RE07 · agendado es final → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 409', () => pm.response.to.have.status(409));",
+                  "pm.test('tipo = CONFLICTO', () => pm.expect(pm.response.json().tipo).to.eql('CONFLICTO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"descartado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/recordatorios/{{recordatorioId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 · Seguridad",
+      "item": [
+        {
+          "name": "S01 · sin token → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 401', () => pm.response.to.have.status(401));",
+                  "pm.test('tipo = NO_AUTENTICADO', () => pm.expect(pm.response.json().tipo).to.eql('NO_AUTENTICADO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/cotizaciones"
+          }
+        }
+      ]
+    }
+  ]
+}
