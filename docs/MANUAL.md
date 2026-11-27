@@ -56,7 +56,11 @@ Necesitas Node 20, XAMPP y los dos repos clonados en la misma carpeta.
 ### Base de datos (XAMPP)
 1. Enciende **MySQL** en el panel de XAMPP. Apágalo siempre con **Stop**, no cerrando la ventana: si se corta de golpe se
    pueden dañar las tablas de permisos.
-2. En phpMyAdmin → Importar, carga en orden `database/01` … `database/05`.
+2. Importa la base. Los archivos están en la carpeta `database/` de este repo:
+   `01_schema.sql`, `02_seed.sql`, `03_seguridad.sql`, `04_clientes_vehiculos.sql` y `05_taller.sql`.
+   - Abre http://localhost/phpmyadmin → pestaña **Importar** → **Seleccionar archivo** → `01_schema.sql` → **Importar**.
+   - Repite con `02`, `03`, `04` y `05`, **en ese orden**.
+   - No hace falta crear la base antes: el `01` crea `kodo_db`. Al final aparece a la izquierda con sus tablas.
 3. Crea un usuario MySQL **con contraseña** para la API y dale permisos solo sobre `kodo_db`:
    ```sql
    CREATE USER 'kodo_api'@'localhost' IDENTIFIED BY 'una_contraseña';
@@ -76,7 +80,10 @@ npm run dev
 ```
 Comprueba en http://localhost:4000/api/salud que diga `"ok": true`.
 
-### Presentación y laboratorio (`kodo-motors-expo`)
+> **Para el sábado basta con este repo.** El laboratorio (abajo) es opcional; sin él, la demo se hace con Postman
+> (sección 5).
+
+### Presentación y laboratorio (`kodo-motors-expo`, opcional)
 ```powershell
 npm ci
 npm run dev
@@ -98,6 +105,20 @@ npm run dev
 ```powershell
 npm test                         # backend: Jest, sin base de datos
 npm run test:postman:comercial   # backend: Postman contra la API levantada
+```
+
+### Demo con Postman (solo backend)
+1. Importa en Postman:
+   - `postman/kodo-clientes-vehiculos.postman_collection.json` → contactos.
+   - `postman/kodo-comercial.postman_collection.json` → promociones, cotizaciones y recordatorios.
+2. En el entorno define `adminEmail` y `adminPassword` (los mismos del `.env`).
+3. Corre primero la carpeta **00** de cada colección: inicia sesión y prepara los datos.
+4. Cada integrante muestra las peticiones de su servicio (p. ej. `C01 → 201`, `C02 → 409`).
+
+Para ver todo en verde desde la terminal (con la API levantada):
+```powershell
+npm run test:postman:clientes-vehiculos
+npm run test:postman:comercial
 ```
 
 ## 6. Problemas comunes
