@@ -4,11 +4,12 @@
 Con esto están los 8 servicios del sistema de gestión.
 
 ## En curso
-Exposición del sábado: `docs/exposicion/GUION-SABADO.md`.
+Exposición del sábado: `docs/exposicion/GUION-SABADO.md`. Al grupo le tocan **contactos, promociones,
+cotizaciones y recordatorios** (pruebas de manejo existe en la API pero no se expone). Manual: `docs/MANUAL.md`.
 
 ## Siguiente paso
-1. Exposición de los 4 servicios nuevos (puntos extra).
-2. Mini plataforma (`kodo-motors-expo`) con los servicios y sus pruebas.
+1. Exposición de los 4 servicios del grupo (puntos extra), con el laboratorio de `kodo-motors-expo` (`/laboratorio`).
+2. Sistema de gestión completo con la idea "Hack The Box".
 3. Login en el backoffice y quitar `costo`/`estado` de su formulario de orden (hoy recibe 400).
 4. Reservas desde el portal de clientes sin sesión.
 
@@ -67,6 +68,11 @@ Exposición del sábado: `docs/exposicion/GUION-SABADO.md`.
 - Defecto hallado al probar contra MySQL: la cotización daba 500 porque el repositorio del catálogo devuelve `precioUsd`
   (camelCase) y se leía `precio_usd`. Corregido; el repositorio en memoria ahora imita al real.
 - Postman: `postman/kodo-comercial.postman_collection.json` (64 aserciones, repetible). Docs: `docs/API-COMERCIAL.md`.
+
+### 2026-11-27 · Exposición y repos
+- Laboratorio en `kodo-motors-expo/laboratorio` con los 4 servicios del grupo: código real por capas y 19 retos contra la API real.
+- Guion reescrito por integrante; `docs/MANUAL.md` y `HANDOFF.md` para el equipo y para retomar en la nube.
+- Repos en GitHub: `PieroBaP/kodo-motors-expo-backend` y `PieroBaP/kodo-motors-expo` (identidad universitaria).
 
 ## Roto / bloqueado
 - El backoffice no puede crear órdenes (envía `costo` y `estado`) ni ver nada protegido (no tiene login).

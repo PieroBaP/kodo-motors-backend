@@ -7,7 +7,7 @@ Guía corta para ver qué se hizo, levantarlo en tu PC y recorrerlo para la expo
 | Repo | Qué es |
 |---|---|
 | [`kodo-motors-expo-backend`](https://github.com/PieroBaP/kodo-motors-expo-backend) | La API (Express + MySQL). Parte del repo del curso, con todo su historial. |
-| [`kodo-motors-expo`](https://github.com/PieroBaP/kodo-motors-expo) | La presentación interactiva (Next.js) y el **laboratorio** de los 4 servicios nuevos. |
+| [`kodo-motors-expo`](https://github.com/PieroBaP/kodo-motors-expo) | La presentación interactiva (Next.js) y el **laboratorio** de los 4 servicios del grupo. |
 
 ## 2. Qué se hizo (por fase)
 
@@ -22,14 +22,17 @@ Guía corta para ver qué se hizo, levantarlo en tu PC y recorrerlo para la expo
 Con la fase 4 quedan los **8 servicios** del sistema: contactos, cotizaciones, promociones, recordatorios, repuestos,
 vehículos, órdenes y pruebas de manejo.
 
-### Los 4 servicios nuevos (lo que se expone)
+### Los 4 servicios del grupo (lo que se expone)
+
+En el repo del curso estos servicios solo existían como **tablas**; la API (reglas, validaciones, pruebas) la hicimos
+nosotros: contactos en la fase 2 (`/api/clientes`) y los otros tres en la fase 4.
 
 | Integrante | Servicio | La regla que hay que explicar |
 |---|---|---|
-| 1 | Promociones | Fechas coherentes (fin después del inicio y no vencida) y código único. |
-| 2 | Cotizaciones | El **precio lo pone el servidor** desde el catálogo; una vigente por cliente y auto; 15 días de validez. |
-| 3 | Pruebas de manejo | Sin choques de horario, solo días hábiles, licencia con formato válido. |
-| 4 | Recordatorios | Solo por un canal que el cliente aceptó (WhatsApp o email). |
+| 1 | Contactos (`/api/clientes`) | Un teléfono es un cliente; no se da de baja a quien tiene autos activos. |
+| 2 | Promociones | Fechas coherentes (fin después del inicio y no vencida) y código único. |
+| 3 | Cotizaciones | El **precio lo pone el servidor** desde el catálogo; una vigente por cliente y auto; 15 días de validez. |
+| 4 | Recordatorios | Solo por un canal que el cliente aceptó, y nunca dos veces el mismo aviso. |
 
 Todos siguen el mismo camino: **ruta → validador → controlador → servicio → repositorio → MySQL**.
 La regla de negocio vive solo en el **servicio**; el SQL solo en el **repositorio**, siempre con `?`.
@@ -42,7 +45,7 @@ Los estados (vigente → aceptada, pendiente → enviado…) usan una máquina c
 
 - Jest: **988 pruebas en verde** (146 nuevas de la fase 4).
 - Postman `kodo-comercial`: 32 peticiones, 64 aserciones.
-- Laboratorio: 19 retos, probados contra la API real.
+- Laboratorio: 19 retos (5 + 4 + 5 + 5), probados contra la API real.
 - Defecto encontrado al probar contra MySQL real: la cotización daba 500 porque el catálogo devuelve `precioUsd` y se
   leía `precio_usd`. Corregido (buen ejemplo de por qué se prueba contra la base real).
 

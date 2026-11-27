@@ -11,7 +11,8 @@ Para retomar en otra sesión (nube o local). Fecha: 2026-11-27.
 - Fases 1–4 hechas: los 8 servicios del sistema de gestión existen y están probados.
 - Jest: 988 en verde, 2 omitidas (las de concurrencia real, `npm run test:bd`).
 - Postman `kodo-comercial`: 64 aserciones en verde contra MariaDB real (XAMPP, puerto 3300).
-- Exposición del sábado: `docs/exposicion/GUION-SABADO.md`. Manual para el equipo: `docs/MANUAL.md`.
+- Exposición del sábado: `docs/exposicion/GUION-SABADO.md`. Al grupo le tocan contactos, promociones,
+  cotizaciones y recordatorios (pruebas de manejo existe en la API pero no se expone). Manual para el equipo: `docs/MANUAL.md`.
 - Memoria detallada (decisiones, pendientes, cómo probar): `docs/estado.md`. Reglas del repo: `CLAUDE.md`.
 
 ## Para arrancar en la nube
