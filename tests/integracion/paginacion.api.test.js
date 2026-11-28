@@ -43,6 +43,12 @@ describe('GET /api/sedes con paginación', () => {
     expect(esperarValidacion(await request(app).get(`/api/sedes?${consulta}`))).toContain(campo);
   });
 
+  test('401 antes que 400 · sin token, una paginación inválida en un recurso protegido no se valida', async () => {
+    const res = await request(app).get('/api/usuarios?pagina=0');
+
+    expect(res.status).toBe(401);
+  });
+
   test('un GET por id no se pagina ni lleva X-Total-Count', async () => {
     const res = await request(app).get('/api/sedes/1');
 

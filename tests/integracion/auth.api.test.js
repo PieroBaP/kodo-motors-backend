@@ -177,6 +177,15 @@ describe('/api/usuarios (solo admin)', () => {
     expect(campos).toContain(campo);
   });
 
+  test.each([
+    ['activo', { activo: false }],
+    ['password_hash', { password_hash: 'x' }],
+    ['id', { id: 99 }],
+  ])('400 · rechaza el campo no permitido %s', async (campo, extra) => {
+    const res = await request(app).post('/api/usuarios').set(conRol('admin')).send({ ...nuevo, ...extra });
+    expect(esperarValidacion(res)).toContain(campo);
+  });
+
   test('GET · lista sin hashes y con total en cabecera', async () => {
     const res = await request(app).get('/api/usuarios').set(conRol('admin'));
 
