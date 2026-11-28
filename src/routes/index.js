@@ -41,28 +41,29 @@ const soloEnGet = (cadena) => (req, res, next) => {
 enrutador.get('/salud', revisarSalud);
 enrutador.use('/auth', rutasAuth);
 
-// Todos los listados aceptan ?pagina=&limite= (máximo 100)
-enrutador.use(soloEnGet([...reglasPaginacion(), validar, paginarListado]));
+// Todos los listados aceptan ?pagina=&limite= (máximo 100). Va DESPUÉS de proteger(...) en cada montaje
+// para respetar el orden 401 → 403 → 400: sin token no se llega a validar la paginación.
+const paginacion = soloEnGet([...reglasPaginacion(), validar, paginarListado]);
 
-enrutador.use('/usuarios', proteger('usuarios'), rutasUsuarios);
-enrutador.use('/sedes', proteger('sedes'), rutasSedes);
-enrutador.use('/servicios', proteger('servicios'), rutasServicios);
-enrutador.use('/catalogo', proteger('catalogo'), rutasCatalogo);
-enrutador.use('/reservas', proteger('reservas'), rutasReservas);
-enrutador.use('/repuestos', proteger('repuestos'), rutasRepuestos);
-enrutador.use('/encuestas', proteger('encuestas'), rutasEncuestas);
-enrutador.use('/clientes', proteger('clientes'), rutasClientes);
-enrutador.use('/vehiculos', proteger('vehiculos'), rutasVehiculos);
+enrutador.use('/usuarios', proteger('usuarios'), paginacion, rutasUsuarios);
+enrutador.use('/sedes', proteger('sedes'), paginacion, rutasSedes);
+enrutador.use('/servicios', proteger('servicios'), paginacion, rutasServicios);
+enrutador.use('/catalogo', proteger('catalogo'), paginacion, rutasCatalogo);
+enrutador.use('/reservas', proteger('reservas'), paginacion, rutasReservas);
+enrutador.use('/repuestos', proteger('repuestos'), paginacion, rutasRepuestos);
+enrutador.use('/encuestas', proteger('encuestas'), paginacion, rutasEncuestas);
+enrutador.use('/clientes', proteger('clientes'), paginacion, rutasClientes);
+enrutador.use('/vehiculos', proteger('vehiculos'), paginacion, rutasVehiculos);
 
 // Público ("Mi Vehículo" del portal): va antes del montaje protegido para responder sin token.
 // Solo devuelve la etapa del auto, nunca datos del cliente ni montos (models/orden.model.js → aSeguimiento)
 enrutador.get('/ordenes/placa/:placa', limitadorSeguimiento(), reglasPlaca(), validar, seguimiento);
-enrutador.use('/ordenes', proteger('ordenes'), rutasOrdenes);
+enrutador.use('/ordenes', proteger('ordenes'), paginacion, rutasOrdenes);
 
 // Fase 4
-enrutador.use('/promociones', proteger('promociones'), rutasPromociones);
-enrutador.use('/cotizaciones', proteger('cotizaciones'), rutasCotizaciones);
-enrutador.use('/pruebas-manejo', proteger('pruebas_manejo'), rutasPruebasManejo);
-enrutador.use('/recordatorios', proteger('recordatorios'), rutasRecordatorios);
+enrutador.use('/promociones', proteger('promociones'), paginacion, rutasPromociones);
+enrutador.use('/cotizaciones', proteger('cotizaciones'), paginacion, rutasCotizaciones);
+enrutador.use('/pruebas-manejo', proteger('pruebas_manejo'), paginacion, rutasPruebasManejo);
+enrutador.use('/recordatorios', proteger('recordatorios'), paginacion, rutasRecordatorios);
 
 module.exports = enrutador;
