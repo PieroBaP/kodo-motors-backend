@@ -1,17 +1,13 @@
 {
   "info": {
     "name": "Kodo Motors · Sedes y Servicios · Pruebas (Semana 11)",
-    "description": "Pruebas manuales con aserciones (pm.test) de /api/sedes y /api/servicios: seguridad (401/403), casos positivos, negativos, límites y un flujo completo por recurso.\n\nAntes de ejecutar: en la pestaña Variables de la colección, pon en **apiKey** el mismo valor que tiene API_KEY en tu archivo .env.\nLa base debe estar recién creada (npm run bd:reiniciar) y la API levantada (npm run dev).\n\nUn script a nivel de colección verifica el contrato de error ({ estado, tipo, mensaje, idTraza, ruta }) en TODA respuesta 4xx/5xx.",
+    "description": "Pruebas manuales con aserciones (pm.test) de /api/sedes y /api/servicios: seguridad (401/403), casos positivos, negativos, límites y un flujo completo por recurso.\n\nAntes de ejecutar: en tu entorno de Postman define **adminEmail** y **adminPassword** (el admin creado con npm run usuarios:crear-admin). La carpeta 00 inicia sesión y guarda el token.\nLa base debe estar recién creada (npm run bd:reiniciar) y la API levantada (npm run dev).\n\nUn script a nivel de colección verifica el contrato de error ({ estado, tipo, mensaje, idTraza, ruta }) en TODA respuesta 4xx/5xx.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "baseUrl",
       "value": "http://localhost:4000"
-    },
-    {
-      "key": "apiKey",
-      "value": "PON_AQUI_LA_API_KEY_DE_TU_ENV"
     },
     {
       "key": "sedeId",
@@ -27,6 +23,30 @@
     },
     {
       "key": "nombreServicio",
+      "value": ""
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "tokenAsesor",
+      "value": ""
+    },
+    {
+      "key": "adminEmail",
+      "value": ""
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "asesorEmail",
+      "value": ""
+    },
+    {
+      "key": "asesorPassword",
       "value": ""
     }
   ],
@@ -55,10 +75,134 @@
   ],
   "item": [
     {
+      "name": "00 · Sesión (JWT)",
+      "description": "Inicia sesión. Define adminEmail y adminPassword en tu entorno de Postman (no se guardan en el repo).",
+      "item": [
+        {
+          "name": "Login admin (guarda accessToken)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('accessToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Crear asesor de prueba (para los casos 403)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const sello = Date.now();",
+                  "pm.collectionVariables.set('asesorEmail', `asesor.${sello}@kodo.test`);",
+                  "pm.collectionVariables.set('asesorPassword', `PruebaAsesor${sello}`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Asesor de prueba\",\n  \"email\": \"{{asesorEmail}}\",\n  \"password\": \"{{asesorPassword}}\",\n  \"rol\": \"asesor\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/usuarios"
+          }
+        },
+        {
+          "name": "Login asesor (guarda tokenAsesor)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('tokenAsesor', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{asesorEmail}}\",\n  \"password\": \"{{asesorPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        }
+      ]
+    },
+    {
       "name": "00 · Seguridad (401 y 403)",
       "item": [
         {
-          "name": "S01 · GET sedes sin x-api-key → 401",
+          "name": "S01 · GET reservas sin token → 401",
           "event": [
             {
               "listen": "test",
@@ -67,7 +211,7 @@
                 "exec": [
                   "pm.test('Estado 401', () => pm.response.to.have.status(401));",
                   "pm.test('tipo = NO_AUTENTICADO', () => pm.expect(pm.response.json().tipo).to.eql('NO_AUTENTICADO'));",
-                  "pm.test('mensaje: Falta x-api-key', () => pm.expect(pm.response.json().mensaje).to.eql('Falta x-api-key'));"
+                  "pm.test('mensaje: Falta el token de acceso', () => pm.expect(pm.response.json().mensaje).to.eql('Falta el token de acceso'));"
                 ]
               }
             }
@@ -75,20 +219,14 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/sedes",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "sedes"
-              ]
+            "url": "{{baseUrl}}/api/reservas",
+            "auth": {
+              "type": "noauth"
             }
           }
         },
         {
-          "name": "S02 · GET servicios con llave equivocada → 401",
+          "name": "S02 · GET reservas con token inventado → 401",
           "event": [
             {
               "listen": "test",
@@ -97,37 +235,29 @@
                 "exec": [
                   "pm.test('Estado 401', () => pm.response.to.have.status(401));",
                   "pm.test('tipo = NO_AUTENTICADO', () => pm.expect(pm.response.json().tipo).to.eql('NO_AUTENTICADO'));",
-                  "pm.test('mensaje: Llave inválida', () => pm.expect(pm.response.json().mensaje).to.eql('Llave inválida'));"
+                  "pm.test('mensaje: Token de acceso inválido', () => pm.expect(pm.response.json().mensaje).to.eql('Token de acceso inválido'));"
                 ]
               }
             }
           ],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "x-api-key",
-                "value": "llave-inventada"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/servicios",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "servicios"
+            "header": [],
+            "url": "{{baseUrl}}/api/reservas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "token-inventado",
+                  "type": "string"
+                }
               ]
             }
           }
         },
         {
-          "name": "S03 · POST sedes sin credencial y con datos malos → 401 (no 400)",
+          "name": "S03 · POST sedes sin token y con datos malos → 401 (no 400)",
           "event": [
             {
               "listen": "test",
@@ -166,11 +296,14 @@
                   "language": "json"
                 }
               }
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         },
         {
-          "name": "S04 · POST servicios con rol recepcion → 403",
+          "name": "S04 · POST servicios con rol asesor → 403",
           "event": [
             {
               "listen": "test",
@@ -187,14 +320,6 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "recepcion"
-              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
@@ -218,11 +343,21 @@
                   "language": "json"
                 }
               }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAsesor}}",
+                  "type": "string"
+                }
+              ]
             }
           }
         },
         {
-          "name": "S05 · DELETE sede con llave válida pero sin rol → 403",
+          "name": "S05 · DELETE sede con token válido pero rol asesor → 403",
           "event": [
             {
               "listen": "test",
@@ -237,12 +372,7 @@
           ],
           "request": {
             "method": "DELETE",
-            "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/sedes/1",
               "host": [
@@ -252,6 +382,16 @@
                 "api",
                 "sedes",
                 "1"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAsesor}}",
+                  "type": "string"
+                }
               ]
             }
           }
@@ -272,12 +412,7 @@
           ],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/sedes",
               "host": [
@@ -312,12 +447,7 @@
           ],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/sedes",
               "host": [
@@ -346,12 +476,7 @@
           ],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/sedes?distrito=Surquillo",
               "host": [
@@ -403,14 +528,6 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              },
-              {
                 "key": "Content-Type",
                 "value": "application/json"
               }
@@ -452,12 +569,7 @@
           ],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/sedes/{{sedeId}}",
               "host": [
@@ -489,14 +601,6 @@
           "request": {
             "method": "PUT",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
@@ -540,16 +644,7 @@
           ],
           "request": {
             "method": "DELETE",
-            "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/sedes/{{sedeId}}",
               "host": [
@@ -579,12 +674,7 @@
           ],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/sedes/{{sedeId}}",
               "host": [
@@ -617,12 +707,7 @@
           ],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/sedes?incluir_inactivos=true",
               "host": [
@@ -667,14 +752,6 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
@@ -722,14 +799,6 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              },
-              {
                 "key": "Content-Type",
                 "value": "application/json"
               }
@@ -775,14 +844,6 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
@@ -830,14 +891,6 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              },
-              {
                 "key": "Content-Type",
                 "value": "application/json"
               }
@@ -883,14 +936,6 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
@@ -938,14 +983,6 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              },
-              {
                 "key": "Content-Type",
                 "value": "application/json"
               }
@@ -992,14 +1029,6 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              },
-              {
                 "key": "Content-Type",
                 "value": "application/json"
               }
@@ -1042,14 +1071,6 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
@@ -1095,14 +1116,6 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              },
-              {
                 "key": "Content-Type",
                 "value": "application/json"
               }
@@ -1147,12 +1160,7 @@
           ],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/sedes/abc",
               "host": [
@@ -1182,12 +1190,7 @@
           ],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/sedes/999999",
               "host": [
@@ -1218,14 +1221,6 @@
           "request": {
             "method": "PUT",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
@@ -1274,14 +1269,6 @@
             "method": "PUT",
             "header": [
               {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              },
-              {
                 "key": "Content-Type",
                 "value": "application/json"
               }
@@ -1324,16 +1311,7 @@
           ],
           "request": {
             "method": "DELETE",
-            "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/sedes/999999",
               "host": [
@@ -1368,12 +1346,7 @@
           ],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/servicios",
               "host": [
@@ -1402,12 +1375,7 @@
           ],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/servicios?categoria=frenos",
               "host": [
@@ -1457,14 +1425,6 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              },
-              {
                 "key": "Content-Type",
                 "value": "application/json"
               }
@@ -1506,12 +1466,7 @@
           ],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/servicios/{{servicioId}}",
               "host": [
@@ -1543,14 +1498,6 @@
           "request": {
             "method": "PUT",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
@@ -1593,16 +1540,7 @@
           ],
           "request": {
             "method": "DELETE",
-            "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/servicios/{{servicioId}}",
               "host": [
@@ -1632,12 +1570,7 @@
           ],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/servicios/{{servicioId}}",
               "host": [
@@ -1677,14 +1610,6 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
@@ -1732,14 +1657,6 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              },
-              {
                 "key": "Content-Type",
                 "value": "application/json"
               }
@@ -1785,14 +1702,6 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
@@ -1840,14 +1749,6 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              },
-              {
                 "key": "Content-Type",
                 "value": "application/json"
               }
@@ -1893,14 +1794,6 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
@@ -1948,14 +1841,6 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              },
-              {
                 "key": "Content-Type",
                 "value": "application/json"
               }
@@ -2001,14 +1886,6 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
@@ -2056,14 +1933,6 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              },
-              {
                 "key": "Content-Type",
                 "value": "application/json"
               }
@@ -2107,14 +1976,6 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              },
-              {
                 "key": "Content-Type",
                 "value": "application/json"
               }
@@ -2156,12 +2017,7 @@
           ],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/servicios?categoria=lavado",
               "host": [
@@ -2196,12 +2052,7 @@
           ],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/servicios/999999",
               "host": [
@@ -2231,12 +2082,7 @@
           ],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKey}}"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/sucursales",
               "host": [
@@ -2251,5 +2097,15 @@
         }
       ]
     }
-  ]
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  }
 }

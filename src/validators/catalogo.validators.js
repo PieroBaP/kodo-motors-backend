@@ -18,8 +18,14 @@ const reglasCatalogo = () => [
 
   body('anio')
     .notEmpty().withMessage('El año es obligatorio').bail()
-    .isInt({ min: 1990, max:2026 }).withMessage('El año debe ser un entero mayor o igual a 1900')
-    .toInt(),
+    .isInt({ min: 1990 }).withMessage('El año debe ser un entero desde 1990').bail()
+    .toInt()
+    // Se calcula en cada petición: los modelos del año siguiente se venden desde antes
+    .custom((anio) => {
+      const maximo = new Date().getFullYear() + 1;
+      if (anio > maximo) throw new Error(`El año no puede ser mayor que ${maximo}`);
+      return true;
+    }),
 
   body('precio_usd')
     .notEmpty().withMessage('El precio es obligatorio').bail()

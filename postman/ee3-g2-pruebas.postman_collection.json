@@ -20,9 +20,76 @@
       "key": "encuestaNuevaId",
       "value": "1",
       "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "tokenAsesor",
+      "value": ""
+    },
+    {
+      "key": "adminEmail",
+      "value": ""
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "asesorEmail",
+      "value": ""
+    },
+    {
+      "key": "asesorPassword",
+      "value": ""
     }
   ],
   "item": [
+    {
+      "name": "00 · Sesión (JWT)",
+      "description": "Inicia sesión. Define adminEmail y adminPassword en tu entorno de Postman (no se guardan en el repo).",
+      "item": [
+        {
+          "name": "Login admin (guarda accessToken)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('accessToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        }
+      ]
+    },
     {
       "name": "01 · Repuestos",
       "item": [
@@ -33,8 +100,13 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/repuestos",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "repuestos"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "repuestos"
+              ]
             }
           },
           "event": [
@@ -58,9 +130,19 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/repuestos?bajo_stock=true",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "repuestos"],
-              "query": [{ "key": "bajo_stock", "value": "true" }]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "repuestos"
+              ],
+              "query": [
+                {
+                  "key": "bajo_stock",
+                  "value": "true"
+                }
+              ]
             }
           },
           "event": [
@@ -87,8 +169,14 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/repuestos/1",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "repuestos", "1"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "repuestos",
+                "1"
+              ]
             }
           },
           "event": [
@@ -116,8 +204,14 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/repuestos/abc",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "repuestos", "abc"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "repuestos",
+                "abc"
+              ]
             }
           },
           "event": [
@@ -145,8 +239,14 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/repuestos/999",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "repuestos", "999"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "repuestos",
+                "999"
+              ]
             }
           },
           "event": [
@@ -171,15 +271,25 @@
           "name": "06. Registrar repuesto con datos inválidos (400)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"codigo\": \"X\",\n  \"precio\": -50,\n  \"modelo_compatible\": \"Invalido\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/repuestos",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "repuestos"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "repuestos"
+              ]
             }
           },
           "event": [
@@ -204,15 +314,25 @@
           "name": "07. Registrar repuesto con código duplicado (409)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"codigo\": \"PE01-14-302\",\n  \"nombre\": \"Filtro Duplicado\",\n  \"modelo_compatible\": \"Todos\",\n  \"precio\": 50.00\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/repuestos",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "repuestos"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "repuestos"
+              ]
             }
           },
           "event": [
@@ -237,15 +357,25 @@
           "name": "08. Registrar repuesto válido con stock 0 (201)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"codigo\": \"QA-PRUEBA-01\",\n  \"nombre\": \"Filtro de Prueba QA\",\n  \"modelo_compatible\": \"CX-5\",\n  \"precio\": 65.50,\n  \"stock\": 0,\n  \"stock_minimo\": 2,\n  \"ubicacion\": \"A-99\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/repuestos",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "repuestos"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "repuestos"
+              ]
             }
           },
           "event": [
@@ -267,15 +397,26 @@
           "name": "09. Actualizar repuesto enviando campo activo prohibido (400)",
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"precio\": 70.00,\n  \"activo\": false\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/repuestos/{{repuestoNuevoId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "repuestos", "{{repuestoNuevoId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "repuestos",
+                "{{repuestoNuevoId}}"
+              ]
             }
           },
           "event": [
@@ -298,15 +439,26 @@
           "name": "10. Actualizar repuesto válido (200)",
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"precio\": 72.00,\n  \"ubicacion\": \"A-99-B\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/repuestos/{{repuestoNuevoId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "repuestos", "{{repuestoNuevoId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "repuestos",
+                "{{repuestoNuevoId}}"
+              ]
             }
           },
           "event": [
@@ -333,8 +485,14 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/repuestos/2",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "repuestos", "2"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "repuestos",
+                "2"
+              ]
             }
           },
           "event": [
@@ -361,8 +519,14 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/repuestos/{{repuestoNuevoId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "repuestos", "{{repuestoNuevoId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "repuestos",
+                "{{repuestoNuevoId}}"
+              ]
             }
           },
           "event": [
@@ -384,8 +548,14 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/repuestos/{{repuestoNuevoId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "repuestos", "{{repuestoNuevoId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "repuestos",
+                "{{repuestoNuevoId}}"
+              ]
             }
           },
           "event": [
@@ -408,8 +578,14 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/repuestos/{{repuestoNuevoId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "repuestos", "{{repuestoNuevoId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "repuestos",
+                "{{repuestoNuevoId}}"
+              ]
             }
           },
           "event": [
@@ -428,15 +604,25 @@
           "name": "15. Registrar con código de repuesto dado de baja (409)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"codigo\": \"QA-PRUEBA-01\",\n  \"nombre\": \"Reintento con código inactivo\",\n  \"modelo_compatible\": \"CX-5\",\n  \"precio\": 90.00\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/repuestos",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "repuestos"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "repuestos"
+              ]
             }
           },
           "event": [
@@ -463,9 +649,19 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/repuestos?incluir_inactivos=true",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "repuestos"],
-              "query": [{ "key": "incluir_inactivos", "value": "true" }]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "repuestos"
+              ],
+              "query": [
+                {
+                  "key": "incluir_inactivos",
+                  "value": "true"
+                }
+              ]
             }
           },
           "event": [
@@ -497,8 +693,13 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/encuestas",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "encuestas"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "encuestas"
+              ]
             }
           },
           "event": [
@@ -521,9 +722,19 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/encuestas?puntuacion=5",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "encuestas"],
-              "query": [{ "key": "puntuacion", "value": "5" }]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "encuestas"
+              ],
+              "query": [
+                {
+                  "key": "puntuacion",
+                  "value": "5"
+                }
+              ]
             }
           },
           "event": [
@@ -549,8 +760,14 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/encuestas/1",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "encuestas", "1"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "encuestas",
+                "1"
+              ]
             }
           },
           "event": [
@@ -578,8 +795,14 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/encuestas/abc",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "encuestas", "abc"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "encuestas",
+                "abc"
+              ]
             }
           },
           "event": [
@@ -602,8 +825,14 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/encuestas/999",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "encuestas", "999"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "encuestas",
+                "999"
+              ]
             }
           },
           "event": [
@@ -623,15 +852,25 @@
           "name": "06. Registrar encuesta con datos inválidos (400)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"orden_id\": -1,\n  \"puntuacion\": 10,\n  \"recomendaria\": \"quizas\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/encuestas",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "encuestas"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "encuestas"
+              ]
             }
           },
           "event": [
@@ -655,15 +894,25 @@
           "name": "07. Registrar encuesta para orden inexistente #999 (404)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"orden_id\": 999,\n  \"puntuacion\": 5,\n  \"recomendaria\": true\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/encuestas",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "encuestas"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "encuestas"
+              ]
             }
           },
           "event": [
@@ -687,15 +936,25 @@
           "name": "08. Registrar encuesta para orden en estado \"listo\" (400 - Regla Negocio)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"orden_id\": 3,\n  \"puntuacion\": 4,\n  \"recomendaria\": true\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/encuestas",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "encuestas"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "encuestas"
+              ]
             }
           },
           "event": [
@@ -718,15 +977,25 @@
           "name": "09. Registrar encuesta para orden #1 que ya tiene encuesta (409)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"orden_id\": 1,\n  \"puntuacion\": 5,\n  \"recomendaria\": true\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/encuestas",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "encuestas"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "encuestas"
+              ]
             }
           },
           "event": [
@@ -750,15 +1019,25 @@
           "name": "10. Registrar encuesta válida para orden entregada #2 (201)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"orden_id\": 2,\n  \"puntuacion\": 5,\n  \"recomendaria\": true,\n  \"comentario\": \"Excelente servicio en el taller de Kodo Motors\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/encuestas",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "encuestas"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "encuestas"
+              ]
             }
           },
           "event": [
@@ -781,15 +1060,26 @@
           "name": "11. Actualizar encuesta enviando campo activo prohibido (400)",
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"puntuacion\": 4,\n  \"activo\": false\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/encuestas/{{encuestaNuevaId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "encuestas", "{{encuestaNuevaId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "encuestas",
+                "{{encuestaNuevaId}}"
+              ]
             }
           },
           "event": [
@@ -809,15 +1099,26 @@
           "name": "12. Actualizar encuesta intentando cambiar orden_id (400)",
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"orden_id\": 99\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/encuestas/{{encuestaNuevaId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "encuestas", "{{encuestaNuevaId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "encuestas",
+                "{{encuestaNuevaId}}"
+              ]
             }
           },
           "event": [
@@ -837,15 +1138,26 @@
           "name": "13. Actualizar encuesta válida (200)",
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"puntuacion\": 4,\n  \"comentario\": \"Muy buena atención, volveré pronto.\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/encuestas/{{encuestaNuevaId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "encuestas", "{{encuestaNuevaId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "encuestas",
+                "{{encuestaNuevaId}}"
+              ]
             }
           },
           "event": [
@@ -872,8 +1184,14 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/encuestas/{{encuestaNuevaId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "encuestas", "{{encuestaNuevaId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "encuestas",
+                "{{encuestaNuevaId}}"
+              ]
             }
           },
           "event": [
@@ -895,8 +1213,14 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/encuestas/{{encuestaNuevaId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "encuestas", "{{encuestaNuevaId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "encuestas",
+                "{{encuestaNuevaId}}"
+              ]
             }
           },
           "event": [
@@ -919,8 +1243,14 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/encuestas/{{encuestaNuevaId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "encuestas", "{{encuestaNuevaId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "encuestas",
+                "{{encuestaNuevaId}}"
+              ]
             }
           },
           "event": [
@@ -942,9 +1272,19 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/encuestas?incluir_inactivos=true",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "encuestas"],
-              "query": [{ "key": "incluir_inactivos", "value": "true" }]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "encuestas"
+              ],
+              "query": [
+                {
+                  "key": "incluir_inactivos",
+                  "value": "true"
+                }
+              ]
             }
           },
           "event": [
@@ -966,5 +1306,15 @@
         }
       ]
     }
-  ]
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  }
 }

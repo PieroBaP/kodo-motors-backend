@@ -26,4 +26,31 @@ async function probarConexion() {
   return filas[0];
 }
 
-module.exports = { pool, probarConexion };
+// Bloqueos que MySQL resuelve abortando una de las dos transacciones: se reintenta la abortada
+const ERRORES_REINTENTABLES = new Set(['ER_LOCK_DEADLOCK', 'ER_LOCK_WAIT_TIMEOUT']);
+const INTENTOS_MAXIMOS = 3;
+
+/**
+ * Ejecuta `trabajo(conexion)` dentro de una transacción: COMMIT si termina bien, ROLLBACK si lanza error.
+ * Todo lo que el trabajo haga con esa conexión se guarda junto o no se guarda nada.
+ */
+async function conTransaccion(trabajo, intento = 1) {
+  const conexion = await pool.getConnection();
+  try {
+    await conexion.beginTransaction();
+    const resultado = await trabajo(conexion);
+    await conexion.commit();
+    return resultado;
+  } catch (error) {
+    await conexion.rollback().catch(() => {});
+    if (ERRORES_REINTENTABLES.has(error.code) && intento < INTENTOS_MAXIMOS) {
+      await new Promise((listo) => setTimeout(listo, 25 * 2 ** intento));
+      return conTransaccion(trabajo, intento + 1);
+    }
+    throw error;
+  } finally {
+    conexion.release();
+  }
+}
+
+module.exports = { pool, probarConexion, conTransaccion };

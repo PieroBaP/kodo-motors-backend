@@ -3,13 +3,16 @@ require('dotenv').config({ quiet: true });
 
 const app = require('./app');
 const { probarConexion } = require('./config/db');
+const { validarEntorno } = require('./config/entorno');
 
 const puerto = Number(process.env.PORT) || 4000;
 
 async function iniciarServidor() {
-  // Sin llave configurada, sedes y servicios rechazarían todo: mejor avisar al arrancar
-  if (!process.env.API_KEY) {
-    console.error('✘ Falta API_KEY en el .env. Copia la variable desde .env.example y ponle un valor propio');
+  // Sin secretos no se arranca: una API con JWT_SECRET vacío firmaría tokens con cualquier cosa
+  const problemas = validarEntorno();
+  if (problemas.length) {
+    console.error('✘ El .env está incompleto. Copia las variables desde .env.example:');
+    problemas.forEach((problema) => console.error(`  - ${problema}`));
     process.exit(1);
   }
 

@@ -7,6 +7,8 @@ jest.mock('../../src/repositories/catalogo.repository');
 const repuestosRepo = require('../../src/repositories/repuestos.repository');
 const catalogoRepo = require('../../src/repositories/catalogo.repository');
 const { request, app, esperarError, camposConError } = require('../helpers/api');
+// Sesión de admin: estas pruebas revisan reglas de negocio; la seguridad tiene sus propias pruebas
+const api = require('../helpers/sesion').comoRol(app);
 
 beforeEach(() => {
   jest.resetAllMocks(); // cada prueba parte de repositorios vacíos
@@ -18,7 +20,7 @@ describe('camino feliz (control)', () => {
   test('200 · GET /api/repuestos devuelve la lista', async () => {
     repuestosRepo.findAll.mockResolvedValue([{ id: 1, codigo: 'PE01-14-302' }]);
 
-    const res = await request(app).get('/api/repuestos');
+    const res = await api.get('/api/repuestos');
 
     expect(res.status).toBe(200);
     expect(res.body).toHaveLength(1);
@@ -27,7 +29,7 @@ describe('camino feliz (control)', () => {
   test('200 · GET /api/catalogo devuelve la lista', async () => {
     catalogoRepo.findAll.mockResolvedValue([{ id: 1, modelo: 'CX-5' }]);
 
-    const res = await request(app).get('/api/catalogo');
+    const res = await api.get('/api/catalogo');
 
     expect(res.status).toBe(200);
     expect(res.body[0]).toMatchObject({ modelo: 'CX-5' });
@@ -36,7 +38,7 @@ describe('camino feliz (control)', () => {
 
 describe('404 · lo que no existe', () => {
   test('una ruta que no existe', async () => {
-    const res = await request(app).get('/api/no-existe');
+    const res = await api.get('/api/no-existe');
 
     esperarError(res, 404, 'NO_ENCONTRADO');
     expect(res.body.ruta).toBe('GET /api/no-existe');
@@ -45,19 +47,19 @@ describe('404 · lo que no existe', () => {
   test('un repuesto que no existe', async () => {
     repuestosRepo.findById.mockResolvedValue(undefined);
 
-    esperarError(await request(app).get('/api/repuestos/999'), 404, 'NO_ENCONTRADO');
+    esperarError(await api.get('/api/repuestos/999'), 404, 'NO_ENCONTRADO');
   });
 
   test('un vehículo del catálogo que no existe', async () => {
     catalogoRepo.findById.mockResolvedValue(undefined);
 
-    esperarError(await request(app).get('/api/catalogo/999'), 404, 'NO_ENCONTRADO');
+    esperarError(await api.get('/api/catalogo/999'), 404, 'NO_ENCONTRADO');
   });
 
   test('dar de baja un vehículo que no existe', async () => {
     catalogoRepo.remove.mockResolvedValue(false);
 
-    esperarError(await request(app).delete('/api/catalogo/999'), 404, 'NO_ENCONTRADO');
+    esperarError(await api.delete('/api/catalogo/999'), 404, 'NO_ENCONTRADO');
   });
 });
 
@@ -68,7 +70,7 @@ describe('400 · id inválido en la ruta', () => {
     ['negativo', '-1'],
     ['decimal', '1.5'],
   ])('repuestos · id %s', async (_nombre, id) => {
-    const res = await request(app).get(`/api/repuestos/${id}`);
+    const res = await api.get(`/api/repuestos/${id}`);
 
     esperarError(res, 400, 'VALIDACION');
     expect(camposConError(res)).toEqual(['id']);
@@ -81,7 +83,7 @@ describe('400 · id inválido en la ruta', () => {
     ['negativo', '-1'],
     ['decimal', '1.5'],
   ])('catálogo · id %s', async (_nombre, id) => {
-    const res = await request(app).get(`/api/catalogo/${id}`);
+    const res = await api.get(`/api/catalogo/${id}`);
 
     esperarError(res, 400, 'VALIDACION');
     expect(camposConError(res)).toEqual(['id']);
@@ -94,7 +96,7 @@ describe('400 y 413 · cuerpo de la petición', () => {
     ['repuestos', '/api/repuestos'],
     ['catálogo', '/api/catalogo'],
   ])('%s · JSON mal formado (coma final)', async (_nombre, ruta) => {
-    const res = await request(app)
+    const res = await api
       .post(ruta)
       .set('Content-Type', 'application/json')
       .send('{ "codigo": "PE01-14-302", }');
@@ -104,7 +106,7 @@ describe('400 y 413 · cuerpo de la petición', () => {
   });
 
   test('cuerpo de más de 10 KB', async () => {
-    const res = await request(app)
+    const res = await api
       .post('/api/repuestos')
       .send({ descripcion: 'x'.repeat(11 * 1024) });
 
@@ -112,7 +114,7 @@ describe('400 y 413 · cuerpo de la petición', () => {
   });
 
   test('catálogo vacío: 400 con los campos que faltan', async () => {
-    const res = await request(app).post('/api/catalogo').send({});
+    const res = await api.post('/api/catalogo').send({});
 
     esperarError(res, 400, 'VALIDACION');
     expect(res.body.errores.length).toBeGreaterThan(0);
@@ -124,7 +126,7 @@ describe('409 · duplicados', () => {
   test('la BD rechaza un registro repetido (UNIQUE)', async () => {
     repuestosRepo.findAll.mockRejectedValue({ code: 'ER_DUP_ENTRY' });
 
-    esperarError(await request(app).get('/api/repuestos'), 409, 'CONFLICTO');
+    esperarError(await api.get('/api/repuestos'), 409, 'CONFLICTO');
   });
 });
 
@@ -135,13 +137,13 @@ describe('503 y 500 · fallas del servidor', () => {
   ])('%s · MySQL apagado responde 503', async (_nombre, ruta, repo) => {
     repo().findAll.mockRejectedValue({ code: 'ECONNREFUSED' });
 
-    esperarError(await request(app).get(ruta), 503, 'SERVICIO_NO_DISPONIBLE');
+    esperarError(await api.get(ruta), 503, 'SERVICIO_NO_DISPONIBLE');
   });
 
   test('un bug inesperado responde 500 sin filtrar datos internos', async () => {
     repuestosRepo.findAll.mockRejectedValue(new Error('SELECT * FROM repuestos falló: clave kodo123'));
 
-    const res = await request(app).get('/api/repuestos');
+    const res = await api.get('/api/repuestos');
 
     esperarError(res, 500, 'ERROR_INTERNO');
     expect(res.body.mensaje).toBe('Error interno del servidor');
