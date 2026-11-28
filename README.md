@@ -195,8 +195,8 @@ Piezas de repuesto y su stock. El `DELETE` es **borrado lógico**: la fila se co
 > respuesta devuelve `modeloCompatible` y `stockMinimo` (camelCase) y agrega `alertaBajoStock`
 > (`true` cuando `stock` es menor o igual a `stockMinimo`).
 
-El `.env` incluye **`API_KEY`**: la llave que los clientes envían en la cabecera `x-api-key`.
-Cada integrante inventa la suya; sin ella la API no arranca.
+El `.env` incluye **`JWT_SECRET`** (32 caracteres o más) para firmar las sesiones: sin él la API no arranca.
+El primer usuario se crea con `npm run usuarios:crear-admin`. Ver [docs/SEGURIDAD.md](docs/SEGURIDAD.md).
 
 ## 7. Ejecución
 **POST `/api/repuestos` → 201**

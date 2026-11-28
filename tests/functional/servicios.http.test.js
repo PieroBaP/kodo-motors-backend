@@ -1,6 +1,6 @@
-// Las rutas de servicios exigen x-api-key (todas) y rol admin (escritura): se envían en cada petición
-process.env.API_KEY = 'llave-de-prueba';
-const CABECERAS = { 'x-api-key': 'llave-de-prueba', 'x-rol': 'admin' };
+// Las escrituras de servicios exigen token con rol admin: se envía en cada petición
+const { conRol } = require('../helpers/sesion');
+const CABECERAS = conRol('admin');
 
 jest.mock('../../src/repositories/servicios.repository');
 jest.mock('../../src/repositories/reserva.repository');

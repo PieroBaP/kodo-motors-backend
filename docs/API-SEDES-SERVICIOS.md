@@ -1,5 +1,7 @@
 # Documentación técnica de la API · Sedes y Servicios
 
+> **Actualización (Fase 1, 2026-11-26):** la llave `x-api-key` y la cabecera `x-rol` se reemplazaron por inicio de sesión con JWT. Este documento se conserva como evidencia de la EE3; el esquema vigente está en [SEGURIDAD.md](SEGURIDAD.md).
+
 Evidencia Evaluativa 3 · Fundamentos de Desarrollo Back-End (UCAL).
 Este documento cubre los dos recursos a cargo del equipo: **`/api/sedes`** y **`/api/servicios`**.
 

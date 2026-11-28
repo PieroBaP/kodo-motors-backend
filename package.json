@@ -19,7 +19,12 @@
     "coverage": "jest --runInBand --coverage",
     "bd:levantar": "docker compose up -d",
     "bd:detener": "docker compose down",
-    "bd:reiniciar": "docker compose down -v && docker compose up -d"
+    "bd:reiniciar": "docker compose down -v && docker compose up -d",
+    "usuarios:crear-admin": "node scripts/crear-admin.js",
+    "test:postman:clientes-vehiculos": "npx newman run postman/kodo-clientes-vehiculos.postman_collection.json",
+    "test:postman:taller": "npx newman run postman/kodo-taller.postman_collection.json",
+    "test:postman:comercial": "npx newman run postman/kodo-comercial.postman_collection.json",
+    "test:bd": "node -e \"process.env.PRUEBAS_BD='1'; require('jest').run(['--runInBand', 'tests/bd'])\""
   },
   "keywords": [
     "kodo-motors",
@@ -35,10 +40,14 @@
     "node": ">=18"
   },
   "dependencies": {
+    "bcryptjs": "3.0.3",
     "cors": "~2.8.5",
     "dotenv": "~17.4.2",
     "express": "~5.2.1",
+    "express-rate-limit": "8.7.4",
     "express-validator": "^7.3.2",
+    "helmet": "8.3.0",
+    "jsonwebtoken": "9.0.3",
     "mysql2": "~3.24.6"
   },
   "devDependencies": {

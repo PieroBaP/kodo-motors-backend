@@ -1,0 +1,1216 @@
+{
+  "info": {
+    "name": "Kodo Motors · Taller: órdenes, repuestos y pagos (Fase 3)",
+    "description": "Flujo completo: cliente → vehículo → reserva confirmada → orden → repuestos → pagos → entrega → encuesta, y cada regla que lo protege.\n\nAntes de ejecutar: define **adminEmail** y **adminPassword** en tu entorno de Postman. Base recién creada (01 a 05 .sql) y API levantada (npm run dev).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "adminEmail",
+      "value": ""
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "telefono",
+      "value": ""
+    },
+    {
+      "key": "placa",
+      "value": ""
+    },
+    {
+      "key": "fechaCita",
+      "value": ""
+    },
+    {
+      "key": "horaCita",
+      "value": ""
+    },
+    {
+      "key": "clienteId",
+      "value": ""
+    },
+    {
+      "key": "vehiculoId",
+      "value": ""
+    },
+    {
+      "key": "reservaId",
+      "value": ""
+    },
+    {
+      "key": "ordenId",
+      "value": ""
+    },
+    {
+      "key": "codigoYape",
+      "value": ""
+    },
+    {
+      "key": "stockFiltro",
+      "value": ""
+    },
+    {
+      "key": "pagoId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "00 · Sesión (JWT)",
+      "item": [
+        {
+          "name": "Login admin (guarda accessToken)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('accessToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 · Preparar: cliente, vehículo y cita confirmada",
+      "item": [
+        {
+          "name": "A01 · POST cliente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const n = String(Date.now());",
+                  "pm.collectionVariables.set('telefono', '9' + n.slice(-8));",
+                  "pm.collectionVariables.set('placa', 'T' + n.slice(-5, -3) + '-' + n.slice(-3));",
+                  "// Cita entre 2 y 20 días, nunca domingo (Surquillo no abre), en un horario al azar de 08:00 a 16:00",
+                  "const d = new Date(); d.setDate(d.getDate() + 2 + Math.floor(Math.random() * 18));",
+                  "if (d.getDay() === 0) d.setDate(d.getDate() + 1);",
+                  "const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');",
+                  "pm.collectionVariables.set('fechaCita', iso);",
+                  "const media = Math.floor(Math.random() * 17);",
+                  "pm.collectionVariables.set('horaCita', String(8 + Math.floor(media / 2)).padStart(2, '0') + (media % 2 ? ':30' : ':00'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('clienteId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Cliente Taller\",\n  \"telefono\": \"{{telefono}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/clientes"
+          }
+        },
+        {
+          "name": "A02 · POST vehículo Mazda3 (1 000 km)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('vehiculoId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"placa\": \"{{placa}}\",\n  \"modelo\": \"Mazda3\",\n  \"anio\": 2024,\n  \"kilometraje\": 1000,\n  \"contacto_id\": \"{{clienteId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/vehiculos"
+          }
+        },
+        {
+          "name": "A03 · POST reserva (Mantenimiento 10 000 km, S/ 380)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('reservaId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fecha\": \"{{fechaCita}}\",\n  \"hora\": \"{{horaCita}}\",\n  \"sede_id\": 1,\n  \"servicio_id\": 1,\n  \"vehiculo_id\": \"{{vehiculoId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/reservas"
+          }
+        },
+        {
+          "name": "A04 · PUT reserva → confirmada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.test('estado = confirmada', () => pm.expect(pm.response.json().estado).to.eql(\"confirmada\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"confirmada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/reservas/{{reservaId}}"
+          }
+        },
+        {
+          "name": "A05 · GET stock del filtro de aceite (para comparar después)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('stockFiltro', pm.response.json().stock);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/repuestos/1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 · Orden y tablero",
+      "item": [
+        {
+          "name": "O01 · POST orden con costo y estado (como el backoffice) → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error en costo', () => pm.expect(pm.response.json().errores.map((e) => e.campo)).to.include('costo'));",
+                  "pm.test('error en estado', () => pm.expect(pm.response.json().errores.map((e) => e.campo)).to.include('estado'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reserva_id\": \"{{reservaId}}\",\n  \"tecnico\": \"Rosa Díaz\",\n  \"km_ingreso\": 1500,\n  \"costo\": 1,\n  \"estado\": \"entregado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/ordenes"
+          }
+        },
+        {
+          "name": "O02 · POST orden con km menor al del auto → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 409', () => pm.response.to.have.status(409));",
+                  "pm.test('tipo = CONFLICTO', () => pm.expect(pm.response.json().tipo).to.eql('CONFLICTO'));",
+                  "pm.test('el mensaje dice \"1000\"', () => pm.expect(pm.response.json().mensaje).to.include('1000'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reserva_id\": \"{{reservaId}}\",\n  \"tecnico\": \"Rosa Díaz\",\n  \"km_ingreso\": 500\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/ordenes"
+          }
+        },
+        {
+          "name": "O03 · POST orden con promoción vencida (FRENOS15) → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 409', () => pm.response.to.have.status(409));",
+                  "pm.test('tipo = CONFLICTO', () => pm.expect(pm.response.json().tipo).to.eql('CONFLICTO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reserva_id\": \"{{reservaId}}\",\n  \"tecnico\": \"Rosa Díaz\",\n  \"km_ingreso\": 1500,\n  \"codigo_promocion\": \"FRENOS15\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/ordenes"
+          }
+        },
+        {
+          "name": "O04 · POST orden desde la reserva → 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 201', () => pm.response.to.have.status(201));",
+                  "pm.test('estado = recibido', () => pm.expect(pm.response.json().estado).to.eql(\"recibido\"));",
+                  "pm.test('costo = 380', () => pm.expect(pm.response.json().costo).to.eql(380));",
+                  "pm.test('saldo = 380', () => pm.expect(pm.response.json().saldo).to.eql(380));",
+                  "pm.test('tomó vehículo, sede y servicio de la reserva', () => { const o = pm.response.json(); pm.expect(o.vehiculo_id).to.eql(Number(pm.collectionVariables.get('vehiculoId'))); pm.expect(o.servicio_id).to.eql(1); });",
+                  "pm.collectionVariables.set('ordenId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reserva_id\": \"{{reservaId}}\",\n  \"tecnico\": \"Rosa Díaz\",\n  \"km_ingreso\": 1500,\n  \"diagnostico\": \"Mantenimiento programado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/ordenes"
+          }
+        },
+        {
+          "name": "O05 · GET reserva → ahora atendida",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.test('estado = atendida', () => pm.expect(pm.response.json().estado).to.eql(\"atendida\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reservas/{{reservaId}}"
+          }
+        },
+        {
+          "name": "O06 · GET vehículo → kilometraje actualizado a 1 500",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.test('kilometraje = 1500', () => pm.expect(pm.response.json().kilometraje).to.eql(1500));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/vehiculos/{{vehiculoId}}"
+          }
+        },
+        {
+          "name": "O07 · POST otra orden para el mismo auto → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 409', () => pm.response.to.have.status(409));",
+                  "pm.test('tipo = CONFLICTO', () => pm.expect(pm.response.json().tipo).to.eql('CONFLICTO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehiculo_id\": \"{{vehiculoId}}\",\n  \"sede_id\": 1,\n  \"servicio_id\": 5,\n  \"tecnico\": \"Rosa Díaz\",\n  \"km_ingreso\": 1500\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/ordenes"
+          }
+        },
+        {
+          "name": "O08 · PATCH saltar de recibido a listo → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 409', () => pm.response.to.have.status(409));",
+                  "pm.test('el mensaje dice \"diagnostico\"', () => pm.expect(pm.response.json().mensaje).to.include('diagnostico'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"listo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/ordenes/{{ordenId}}"
+          }
+        },
+        {
+          "name": "O09 · PATCH → diagnostico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.test('estado = diagnostico', () => pm.expect(pm.response.json().estado).to.eql(\"diagnostico\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"diagnostico\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/ordenes/{{ordenId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 · Repuestos de la orden",
+      "item": [
+        {
+          "name": "R01 · POST filtro de aceite (Todos) x1 → 201, costo 425",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 201', () => pm.response.to.have.status(201));",
+                  "pm.test('costo = 425', () => pm.expect(pm.response.json().costo).to.eql(425));",
+                  "pm.test('precio congelado 45', () => pm.expect(pm.response.json().repuestos[0].precio_unitario).to.eql(45));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repuesto_id\": 1,\n  \"cantidad\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/ordenes/{{ordenId}}/repuestos"
+          }
+        },
+        {
+          "name": "R02 · GET repuesto 1 → stock bajó en 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.test('stock − 1', () => pm.expect(pm.response.json().stock).to.eql(Number(pm.collectionVariables.get('stockFiltro')) - 1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/repuestos/1"
+          }
+        },
+        {
+          "name": "R03 · POST pastillas de CX-5 en un Mazda3 → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 409', () => pm.response.to.have.status(409));",
+                  "pm.test('el mensaje dice \"CX-5\"', () => pm.expect(pm.response.json().mensaje).to.include('CX-5'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repuesto_id\": 2,\n  \"cantidad\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/ordenes/{{ordenId}}/repuestos"
+          }
+        },
+        {
+          "name": "R04 · POST 100 filtros (no hay stock) → 409 y nada cambia",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 409', () => pm.response.to.have.status(409));",
+                  "pm.test('el mensaje dice \"Stock insuficiente\"', () => pm.expect(pm.response.json().mensaje).to.include('Stock insuficiente'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repuesto_id\": 1,\n  \"cantidad\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/ordenes/{{ordenId}}/repuestos"
+          }
+        },
+        {
+          "name": "R05 · GET orden → el costo sigue en 425",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.test('costo = 425', () => pm.expect(pm.response.json().costo).to.eql(425));",
+                  "pm.test('un repuesto', () => pm.expect(pm.response.json().repuestos).to.have.length(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/ordenes/{{ordenId}}"
+          }
+        },
+        {
+          "name": "O01 · PATCH → en_proceso",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.test('estado = en_proceso', () => pm.expect(pm.response.json().estado).to.eql(\"en_proceso\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"en_proceso\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/ordenes/{{ordenId}}"
+          }
+        },
+        {
+          "name": "O02 · PATCH → listo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.test('estado = listo', () => pm.expect(pm.response.json().estado).to.eql(\"listo\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"listo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/ordenes/{{ordenId}}"
+          }
+        },
+        {
+          "name": "R06 · POST repuesto con la orden lista → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"repuesto_id\": 1,\n  \"cantidad\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/ordenes/{{ordenId}}/repuestos"
+          }
+        },
+        {
+          "name": "R07 · PATCH entregar con saldo → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 409', () => pm.response.to.have.status(409));",
+                  "pm.test('el mensaje dice \"S/ 425.00\"', () => pm.expect(pm.response.json().mensaje).to.include('S/ 425.00'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"entregado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/ordenes/{{ordenId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 · Pagos y entrega",
+      "item": [
+        {
+          "name": "P01 · POST pago mayor al saldo → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 409', () => pm.response.to.have.status(409));",
+                  "pm.test('el mensaje dice \"saldo\"', () => pm.expect(pm.response.json().mensaje).to.include('saldo'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monto\": 9999,\n  \"metodo\": \"efectivo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/ordenes/{{ordenId}}/pagos"
+          }
+        },
+        {
+          "name": "P02 · POST yape sin código → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error en codigo_operacion', () => pm.expect(pm.response.json().errores.map((e) => e.campo)).to.include('codigo_operacion'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monto\": 100,\n  \"metodo\": \"yape\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/ordenes/{{ordenId}}/pagos"
+          }
+        },
+        {
+          "name": "P03 · POST yape S/ 200 → 201",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('codigoYape', 'yp-' + String(Date.now()).slice(-8));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 201', () => pm.response.to.have.status(201));",
+                  "pm.test('estado = aprobado', () => pm.expect(pm.response.json().estado).to.eql(\"aprobado\"));",
+                  "pm.test('código en mayúsculas', () => pm.expect(pm.response.json().codigo_operacion).to.eql(pm.collectionVariables.get('codigoYape').toUpperCase()));",
+                  "pm.collectionVariables.set('pagoId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monto\": 200,\n  \"metodo\": \"yape\",\n  \"codigo_operacion\": \"{{codigoYape}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/ordenes/{{ordenId}}/pagos"
+          }
+        },
+        {
+          "name": "P04 · POST mismo código de operación → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 409', () => pm.response.to.have.status(409));",
+                  "pm.test('tipo = CONFLICTO', () => pm.expect(pm.response.json().tipo).to.eql('CONFLICTO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monto\": 1,\n  \"metodo\": \"yape\",\n  \"codigo_operacion\": \"{{codigoYape}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/ordenes/{{ordenId}}/pagos"
+          }
+        },
+        {
+          "name": "P05 · POST efectivo S/ 225 (el resto) → 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monto\": 225,\n  \"metodo\": \"efectivo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/ordenes/{{ordenId}}/pagos"
+          }
+        },
+        {
+          "name": "P06 · PATCH entregar → 200, saldo 0",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.test('estado = entregado', () => pm.expect(pm.response.json().estado).to.eql(\"entregado\"));",
+                  "pm.test('saldo = 0', () => pm.expect(pm.response.json().saldo).to.eql(0));",
+                  "pm.test('tiene fecha de entrega', () => pm.expect(pm.response.json().fecha_entrega).to.not.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"entregado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/ordenes/{{ordenId}}"
+          }
+        },
+        {
+          "name": "P07 · POST encuesta de la orden entregada → 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orden_id\": \"{{ordenId}}\",\n  \"puntuacion\": 5,\n  \"recomendaria\": true,\n  \"comentario\": \"Me avisaron en cada etapa\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/encuestas"
+          }
+        },
+        {
+          "name": "P08 · PATCH reembolsar tras la entrega → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 409', () => pm.response.to.have.status(409));",
+                  "pm.test('el mensaje dice \"entregada\"', () => pm.expect(pm.response.json().mensaje).to.include('entregada'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"reembolsado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/ordenes/{{ordenId}}/pagos/{{pagoId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 · Seguimiento público y seguridad",
+      "item": [
+        {
+          "name": "S01 · GET seguimiento por placa sin token → 200, sin datos privados",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.test('estado = entregado', () => pm.expect(pm.response.json().estado).to.eql(\"entregado\"));",
+                  "pm.test('etapa = 5', () => pm.expect(pm.response.json().etapa).to.eql(5));",
+                  "pm.test('sin cliente ni dinero', () => { const b = pm.response.json(); ['contacto_nombre','contacto_telefono','costo','saldo','tecnico'].forEach((c) => pm.expect(b).to.not.have.property(c)); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/ordenes/placa/{{placa}}"
+          }
+        },
+        {
+          "name": "S02 · GET órdenes sin token → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 401', () => pm.response.to.have.status(401));",
+                  "pm.test('tipo = NO_AUTENTICADO', () => pm.expect(pm.response.json().tipo).to.eql('NO_AUTENTICADO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/ordenes"
+          }
+        }
+      ]
+    }
+  ]
+}

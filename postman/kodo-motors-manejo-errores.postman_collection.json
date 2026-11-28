@@ -11,15 +11,159 @@
       "value": "http://localhost:4000"
     },
     {
-      "key": "apiKeyValida",
-      "value": "PON_AQUI_LA_API_KEY_DE_TU_ENV"
+      "key": "fechaLejana",
+      "value": ""
     },
     {
-      "key": "fechaLejana",
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "tokenAsesor",
+      "value": ""
+    },
+    {
+      "key": "adminEmail",
+      "value": ""
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "asesorEmail",
+      "value": ""
+    },
+    {
+      "key": "asesorPassword",
       "value": ""
     }
   ],
   "item": [
+    {
+      "name": "00 · Sesión (JWT)",
+      "description": "Inicia sesión. Define adminEmail y adminPassword en tu entorno de Postman (no se guardan en el repo).",
+      "item": [
+        {
+          "name": "Login admin (guarda accessToken)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('accessToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Crear asesor de prueba (para los casos 403)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const sello = Date.now();",
+                  "pm.collectionVariables.set('asesorEmail', `asesor.${sello}@kodo.test`);",
+                  "pm.collectionVariables.set('asesorPassword', `PruebaAsesor${sello}`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Asesor de prueba\",\n  \"email\": \"{{asesorEmail}}\",\n  \"password\": \"{{asesorPassword}}\",\n  \"rol\": \"asesor\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/usuarios"
+          }
+        },
+        {
+          "name": "Login asesor (guarda tokenAsesor)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('tokenAsesor', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{asesorEmail}}\",\n  \"password\": \"{{asesorPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        }
+      ]
+    },
     {
       "name": "01 · Arquitectura, Trazabilidad y Seguridad (Slides 20, 21, 25, 28, 31, 33)",
       "item": [
@@ -143,7 +287,7 @@
           }
         },
         {
-          "name": "1.3 Autenticación: Falta API Key -> 401 NO_AUTENTICADO (Slide 28)",
+          "name": "1.3 Autenticación: falta el token -> 401 NO_AUTENTICADO",
           "event": [
             {
               "listen": "test",
@@ -175,7 +319,7 @@
                   "});",
                   "",
                   "pm.test(\"Mensaje indica falta de llave\", function () {",
-                  "    pm.expect(pm.response.json().mensaje).to.include(\"Falta x-api-key\");",
+                  "    pm.expect(pm.response.json().mensaje).to.include(\"Falta el token de acceso\");",
                   "});"
                 ]
               }
@@ -184,20 +328,14 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/prueba-auth",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "prueba-auth"
-              ]
+            "url": "{{baseUrl}}/api/reservas",
+            "auth": {
+              "type": "noauth"
             }
           }
         },
         {
-          "name": "1.4 Autorización: Rol insuficiente -> 403 SIN_PERMISO (Slide 28)",
+          "name": "1.4 Autorización: rol insuficiente (asesor en /usuarios) -> 403 SIN_PERMISO",
           "event": [
             {
               "listen": "test",
@@ -237,24 +375,16 @@
           ],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKeyValida}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "cliente"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/prueba-auth",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "prueba-auth"
+            "header": [],
+            "url": "{{baseUrl}}/api/usuarios",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAsesor}}",
+                  "type": "string"
+                }
               ]
             }
           }
@@ -275,8 +405,8 @@
                   "});",
                   "pm.test(\"Respuesta exitosa\", function () {",
                   "    var json = pm.response.json();",
-                  "    pm.expect(json.ok).to.be.true;",
-                  "    pm.expect(json.mensaje).to.include(\"administrador\");",
+                  "    pm.expect(json.rol).to.eql(\"admin\");",
+                  "    pm.expect(json).to.not.have.property(\"password_hash\");",
                   "});"
                 ]
               }
@@ -284,24 +414,16 @@
           ],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{apiKeyValida}}"
-              },
-              {
-                "key": "x-rol",
-                "value": "admin"
-              }
-            ],
+            "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/prueba-auth",
+              "raw": "{{baseUrl}}/api/auth/yo",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "prueba-auth"
+                "auth",
+                "yo"
               ]
             }
           }
@@ -1600,24 +1722,14 @@
       ]
     }
   ],
-  "event": [
-    {
-      "listen": "prerequest",
-      "script": {
-        "type": "text/javascript",
-        "exec": [
-          "// /api/sedes y /api/servicios exigen credencial: se agrega aquí para no repetirla en cada petición.",
-          "// Pon en la variable apiKeyValida el mismo valor que tiene API_KEY en tu .env",
-          "if (/^\\/api\\/(sedes|servicios)(\\/|$)/.test(pm.request.url.getPath())) {",
-          "  if (!pm.request.headers.has('x-api-key')) {",
-          "    pm.request.headers.add({ key: 'x-api-key', value: pm.variables.get('apiKeyValida') });",
-          "  }",
-          "  if (!pm.request.headers.has('x-rol')) {",
-          "    pm.request.headers.add({ key: 'x-rol', value: 'admin' });",
-          "  }",
-          "}"
-        ]
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
       }
-    }
-  ]
+    ]
+  }
 }
