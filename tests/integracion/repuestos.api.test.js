@@ -182,9 +182,9 @@ describe('DELETE /api/repuestos/:id · dar de baja', () => {
 
   test('204 · responde sin cuerpo', async () => {
     repo.findById.mockResolvedValue(guardado({ ...pastillas, stock: 0 }));
-
+    repo.remove.mockResolvedValue(true);
     const res = await request(app).delete('/api/repuestos/2');
-
+    expect(res.status).toBe(204);
     expect(res.body).toEqual({});
   });
 

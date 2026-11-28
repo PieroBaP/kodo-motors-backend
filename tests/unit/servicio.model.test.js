@@ -46,8 +46,12 @@ describe('validarServicio · duración en minutos enteros', () => {
     ['cero', 0, false],
     ['negativa', -30, false],
     ['con decimales', 45.5, false],
-    ['un minuto', 1, true],
+    ['un minuto (bajo el mínimo)', 1, false],
+    ['justo bajo el mínimo', 14, false],
+    ['el mínimo', 15, true],
     ['una hora', 60, true],
+    ['el máximo', 480, true],
+    ['justo sobre el máximo', 481, false],
   ])('%s (%s)', (_nombre, duracion, valido) => {
     expect(camposRechazados({ ...servicioValido, duracion_min: duracion })).toEqual(valido ? [] : ['duracion_min']);
   });

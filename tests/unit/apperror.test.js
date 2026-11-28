@@ -32,7 +32,7 @@ describe('clases de error: estado y tipo', () => {
 
   test('sin mensaje, usa uno por defecto', () => {
     expect(new NotFoundError().message).toBe('Recurso no encontrado');
-    expect(new ConflictError().message).toBe('Conflicto');
+    expect(new ConflictError().message).toBe('Conflicto con el estado actual del recurso');
   });
 });
 

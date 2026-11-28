@@ -2,7 +2,6 @@ const request = require('supertest');
 const app = require('../src/app');
 const catalogoRepo = require('../src/repositories/catalogo.repository');
 const catalogoServi = require('../src/services/catalogo.service');
-const { AppError } = require('../src/errors/AppError');
 
 jest.mock('../src/repositories/catalogo.repository'); // reemplaza TODAS sus funciones por jest.fn()
 
