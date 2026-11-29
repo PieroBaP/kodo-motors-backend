@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/api/repuestos/{{repuestoId}}"
+method: DELETE
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Estado 400', () => pm.response.to.have.status(400));
+      pm.test('Explica que aún tiene stock', () => pm.expect(pm.response.json().mensaje).to.include('stock disponible'));
+    language: text/javascript
+order: 1000

@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/repuestos"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: '{ "codigo": "ZZ99-00-001", }'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Estado 400', () => pm.response.to.have.status(400));
+      pm.test('tipo = SOLICITUD_INVALIDA', () => pm.expect(pm.response.json().tipo).to.eql('SOLICITUD_INVALIDA'));
+    language: text/javascript
+order: 9000

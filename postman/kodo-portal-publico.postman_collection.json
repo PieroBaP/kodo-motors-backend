@@ -1,0 +1,364 @@
+{
+  "info": {
+    "name": "Kodo Motors · Portal público: reservar sin sesión (Plan v1, Fase 1)",
+    "description": "Reserva del portal de clientes SIN token: el cliente agenda con su celular y su placa.\n\nAntes de ejecutar: levanta la API (npm run dev) sobre una base con database/01 a 05. No necesita usuario: ninguna petición lleva token. Genera sus propios datos (celular, placa, fecha y hora): se puede correr varias veces.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000"
+    },
+    {
+      "key": "telefono",
+      "value": ""
+    },
+    {
+      "key": "telefonoOtro",
+      "value": ""
+    },
+    {
+      "key": "placa",
+      "value": ""
+    },
+    {
+      "key": "placaMinusculas",
+      "value": ""
+    },
+    {
+      "key": "placaOtra",
+      "value": ""
+    },
+    {
+      "key": "fecha",
+      "value": ""
+    },
+    {
+      "key": "hora",
+      "value": ""
+    },
+    {
+      "key": "horaOtra",
+      "value": ""
+    },
+    {
+      "key": "horaTercera",
+      "value": ""
+    },
+    {
+      "key": "reservaId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 · Reservar sin sesión",
+      "item": [
+        {
+          "name": "P01 · GET disponibilidad (sin token)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const n = String(Date.now());",
+                  "pm.collectionVariables.set('telefono', '9' + n.slice(-8));",
+                  "pm.collectionVariables.set('telefonoOtro', '9' + String((Number(n.slice(-8)) + 1) % 1e8).padStart(8, '0'));",
+                  "const placa = 'P' + n.slice(-5, -3) + '-' + n.slice(-3);",
+                  "pm.collectionVariables.set('placa', placa);",
+                  "pm.collectionVariables.set('placaMinusculas', placa.toLowerCase());",
+                  "const placaOtra = 'Q' + n.slice(-5, -3) + '-' + n.slice(-3);",
+                  "pm.collectionVariables.set('placaOtra', placaOtra);",
+                  "const d = new Date(); d.setDate(d.getDate() + 2 + Math.floor(Math.random() * 20)); if (d.getDay() === 0) d.setDate(d.getDate() + 1);",
+                  "const dos = (x) => String(x).padStart(2, '0');",
+                  "pm.collectionVariables.set('fecha', d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate()));",
+                  "const slots = []; for (let h = 8; h < 17; h++) { slots.push(dos(h) + ':00'); slots.push(dos(h) + ':30'); }",
+                  "const i = Math.floor(Math.random() * (slots.length - 2));",
+                  "pm.collectionVariables.set('hora', slots[i]);",
+                  "pm.collectionVariables.set('horaOtra', slots[i + 1]);",
+                  "pm.collectionVariables.set('horaTercera', slots[i + 2]);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Solo horas, sin datos de clientes', () => { const b = pm.response.json(); pm.expect(Object.keys(b)).to.eql(['sede_id', 'fecha', 'ocupadas']); pm.expect(b.ocupadas).to.be.an('array'); });",
+                  "pm.test('Mi hora está libre', () => pm.expect(pm.response.json().ocupadas).to.not.include(pm.collectionVariables.get('hora')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/publico/disponibilidad?sede_id=1&fecha={{fecha}}"
+          }
+        },
+        {
+          "name": "P02 · POST reserva: cliente y auto nuevos → 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 201', () => pm.response.to.have.status(201));",
+                  "const b = pm.response.json(); pm.collectionVariables.set('reservaId', b.id);",
+                  "pm.test('Nace pendiente', () => pm.expect(b.estado).to.eql('pendiente'));",
+                  "pm.test('Placa guardada en mayúsculas', () => pm.expect(b.placa).to.eql(pm.collectionVariables.get('placa')));",
+                  "pm.test('La respuesta no trae datos personales', () => { pm.expect(b).to.not.have.property('telefono'); pm.expect(b).to.not.have.property('cliente'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sede_id\": 1,\n  \"servicio_id\": 2,\n  \"fecha\": \"{{fecha}}\",\n  \"hora\": \"{{hora}}\",\n  \"observacion\": \"Reserva de prueba Newman\",\n  \"cliente\": {\n    \"nombre\": \"Cliente Portal Newman\",\n    \"telefono\": \"{{telefono}}\",\n    \"email\": \"Portal.Newman@Correo.PE\",\n    \"acepta_whatsapp\": true\n  },\n  \"vehiculo\": {\n    \"placa\": \"{{placaMinusculas}}\",\n    \"modelo\": \"CX-30\",\n    \"anio\": 2024,\n    \"kilometraje\": 12000\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/publico/reservas"
+          }
+        },
+        {
+          "name": "P03 · GET disponibilidad: mi hora ya figura ocupada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.test('La hora reservada está ocupada', () => pm.expect(pm.response.json().ocupadas).to.include(pm.collectionVariables.get('hora')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/publico/disponibilidad?sede_id=1&fecha={{fecha}}"
+          }
+        },
+        {
+          "name": "P04 · POST misma placa y celular, otra hora → 201 (reutiliza)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Es otra cita', () => pm.expect(pm.response.json().id).to.not.eql(pm.collectionVariables.get('reservaId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sede_id\": 1,\n  \"servicio_id\": 2,\n  \"fecha\": \"{{fecha}}\",\n  \"hora\": \"{{horaOtra}}\",\n  \"cliente\": {\n    \"nombre\": \"Cliente Portal Newman\",\n    \"telefono\": \"{{telefono}}\",\n    \"email\": \"Portal.Newman@Correo.PE\",\n    \"acepta_whatsapp\": true\n  },\n  \"vehiculo\": {\n    \"placa\": \"{{placa}}\",\n    \"modelo\": \"CX-30\",\n    \"anio\": 2024,\n    \"kilometraje\": 12000\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/publico/reservas"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 · Satisfacción pública",
+      "item": [
+        {
+          "name": "P09 · GET satisfacción (sin token, solo números)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Solo total, promedio y % que recomienda', () => pm.expect(Object.keys(pm.response.json()).sort()).to.eql(['promedio', 'recomendarian_pct', 'total']));",
+                  "pm.test('Promedio entre 1 y 5 (o null sin encuestas)', () => { const p = pm.response.json().promedio; pm.expect(p === null || (p >= 1 && p <= 5)).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/publico/satisfaccion"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 · Reglas",
+      "item": [
+        {
+          "name": "P05 · POST hora ya tomada → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Dice que la hora está tomada', () => pm.expect(pm.response.json().mensaje).to.include('ya está tomada'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sede_id\": 1,\n  \"servicio_id\": 2,\n  \"fecha\": \"{{fecha}}\",\n  \"hora\": \"{{hora}}\",\n  \"cliente\": {\n    \"nombre\": \"Cliente Portal Newman\",\n    \"telefono\": \"{{telefonoOtro}}\",\n    \"email\": \"Portal.Newman@Correo.PE\",\n    \"acepta_whatsapp\": true\n  },\n  \"vehiculo\": {\n    \"placa\": \"{{placaOtra}}\",\n    \"modelo\": \"CX-30\",\n    \"anio\": 2024,\n    \"kilometraje\": 12000\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/publico/reservas"
+          }
+        },
+        {
+          "name": "P06 · POST placa de otro cliente (ABC-123) → 409 sin revelar datos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Pide contactar al taller', () => pm.expect(pm.response.json().mensaje).to.include('taller'));",
+                  "pm.test('No revela el celular del dueño', () => pm.expect(pm.response.json().mensaje).to.not.match(/9\\d{8}/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sede_id\": 1,\n  \"servicio_id\": 2,\n  \"fecha\": \"{{fecha}}\",\n  \"hora\": \"{{horaTercera}}\",\n  \"cliente\": {\n    \"nombre\": \"Cliente Portal Newman\",\n    \"telefono\": \"{{telefonoOtro}}\",\n    \"email\": \"Portal.Newman@Correo.PE\",\n    \"acepta_whatsapp\": true\n  },\n  \"vehiculo\": {\n    \"placa\": \"ABC-123\",\n    \"modelo\": \"CX-5\",\n    \"anio\": 2022\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/publico/reservas"
+          }
+        },
+        {
+          "name": "P07 · POST eligiendo el estado → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Tipo VALIDACION', () => pm.expect(pm.response.json().tipo).to.eql('VALIDACION'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sede_id\": 1,\n  \"servicio_id\": 2,\n  \"fecha\": \"{{fecha}}\",\n  \"hora\": \"{{horaOtra}}\",\n  \"estado\": \"confirmada\",\n  \"cliente\": {\n    \"nombre\": \"Cliente Portal Newman\",\n    \"telefono\": \"{{telefono}}\",\n    \"email\": \"Portal.Newman@Correo.PE\",\n    \"acepta_whatsapp\": true\n  },\n  \"vehiculo\": {\n    \"placa\": \"{{placaMinusculas}}\",\n    \"modelo\": \"CX-30\",\n    \"anio\": 2024,\n    \"kilometraje\": 12000\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/publico/reservas"
+          }
+        },
+        {
+          "name": "P08 · POST celular y placa mal escritos → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Señala celular y placa', () => { const campos = pm.response.json().errores.map((e) => e.campo); pm.expect(campos).to.include('cliente.telefono'); pm.expect(campos).to.include('vehiculo.placa'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sede_id\": 1,\n  \"servicio_id\": 2,\n  \"fecha\": \"{{fecha}}\",\n  \"hora\": \"{{hora}}\",\n  \"cliente\": {\n    \"nombre\": \"Cliente Portal Newman\",\n    \"telefono\": \"12345\",\n    \"email\": \"Portal.Newman@Correo.PE\",\n    \"acepta_whatsapp\": true\n  },\n  \"vehiculo\": {\n    \"placa\": \"P12345\",\n    \"modelo\": \"CX-30\",\n    \"anio\": 2024,\n    \"kilometraje\": 12000\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/publico/reservas"
+          }
+        }
+      ]
+    }
+  ]
+}

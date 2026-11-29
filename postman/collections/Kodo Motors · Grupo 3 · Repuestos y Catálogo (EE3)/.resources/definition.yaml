@@ -1,0 +1,21 @@
+$kind: collection
+description: "Pruebas funcionales de Repuestos y Catálogo: casos válidos, validaciones (400), no encontrados (404), duplicados (409) y reglas de negocio. Ejecutar en orden con la API levantada (npm run dev). Se puede repetir sin reiniciar la base: los datos nuevos usan códigos distintos en cada ejecución."
+variables:
+  baseUrl: http://localhost:4000
+  repuestoId: ""
+  codigoNuevo: ""
+  catalogoId: ""
+  versionNueva: ""
+scripts:
+  - type: http:afterResponse
+    code: |-
+      // Se ejecuta después de CADA petición: todo error debe cumplir el mismo contrato (Semana 10)
+      if (pm.response.code >= 400) {
+        pm.test('Contrato de error', () => {
+          const e = pm.response.json();
+          pm.expect(e.estado).to.eql(pm.response.code);
+          ['tipo', 'mensaje', 'idTraza', 'ruta'].forEach(k => pm.expect(e[k], k).to.be.a('string'));
+          pm.expect(pm.response.headers.get('X-Request-Id')).to.eql(e.idTraza);
+        });
+      }
+    language: text/javascript

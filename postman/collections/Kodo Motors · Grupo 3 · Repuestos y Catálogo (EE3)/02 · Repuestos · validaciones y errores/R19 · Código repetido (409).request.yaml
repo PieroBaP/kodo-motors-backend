@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{baseUrl}}/api/repuestos"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "codigo": "{{codigoNuevo}}",
+      "nombre": "Bujía de iridio",
+      "modelo_compatible": "CX-5",
+      "precio": 68.5,
+      "stock": 3,
+      "stock_minimo": 2,
+      "ubicacion": "C-07"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Estado 409', () => pm.response.to.have.status(409));
+      pm.test('tipo = CONFLICTO', () => pm.expect(pm.response.json().tipo).to.eql('CONFLICTO'));
+    language: text/javascript
+order: 13000

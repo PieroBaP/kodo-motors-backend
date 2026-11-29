@@ -1,0 +1,25 @@
+$kind: http-request
+url: "{{baseUrl}}/api/catalogo/{{catalogoId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "modelo": "CX-50",
+      "version": "{{versionNueva}}",
+      "anio": 2026,
+      "precio_usd": 41990,
+      "stock": 9,
+      "combustible": "hibrido",
+      "transmision": "automatica",
+      "destacado": true
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Estado 200', () => pm.response.to.have.status(200));
+      pm.test('Cambió el stock', () => pm.expect(pm.response.json().stock).to.eql(9));
+    language: text/javascript
+order: 4000

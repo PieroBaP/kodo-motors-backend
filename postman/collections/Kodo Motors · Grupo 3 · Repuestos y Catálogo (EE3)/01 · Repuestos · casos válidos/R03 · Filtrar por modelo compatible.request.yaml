@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/repuestos?modelo_compatible=CX-5"
+method: GET
+queryParams:
+  modelo_compatible: CX-5
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Estado 200', () => pm.response.to.have.status(200));
+      pm.test('Todos son de CX-5', () => pm.response.json().forEach(r => pm.expect(r.modeloCompatible).to.eql('CX-5')));
+    language: text/javascript
+order: 3000

@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/repuestos?bajo_stock=true"
+method: GET
+queryParams:
+  bajo_stock: "true"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Estado 200', () => pm.response.to.have.status(200));
+      pm.test('Todos tienen alerta de bajo stock', () => pm.response.json().forEach(r => pm.expect(r.alertaBajoStock).to.eql(true)));
+    language: text/javascript
+order: 2000

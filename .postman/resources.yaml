@@ -1,0 +1,13 @@
+# Use this workspace to collaborate
+workspace:
+  id: f21a54c1-edb2-4fd3-832b-c1fcc04c86e4
+
+cloudResources:
+  collections:
+    ../postman/collections/Kodo Motors · Grupo 3 · Repuestos y Catálogo (EE3): c47b157e-7ac7-409e-80cf-8d30f8cf47e6
+
+# All resources in the `postman/` folder are automatically registered in Local View.
+# Point to additional files outside the `postman/` folder to register them individually. Example:
+#localResources:
+#  collections:
+#    - ../tests/E2E Test Collection/

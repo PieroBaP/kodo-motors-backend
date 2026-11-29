@@ -1,0 +1,30 @@
+$kind: http-request
+url: "{{baseUrl}}/api/repuestos"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "codigo": "{{codigoNuevo}}",
+      "nombre": "Bujía de iridio",
+      "modelo_compatible": "CX-5",
+      "precio": 68.5,
+      "stock": 3,
+      "stock_minimo": 2,
+      "ubicacion": "C-07"
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      // Código distinto en cada ejecución: la colección se puede repetir sin reiniciar la base
+      pm.collectionVariables.set('codigoNuevo', 'g3-' + String(Date.now()).slice(-8));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('Estado 201', () => pm.response.to.have.status(201));
+      pm.test('Guarda el id para las siguientes peticiones', () => pm.collectionVariables.set('repuestoId', pm.response.json().id));
+      pm.test('El código se guarda en mayúsculas', () => pm.expect(pm.response.json().codigo).to.eql(pm.collectionVariables.get('codigoNuevo').toUpperCase()));
+    language: text/javascript
+order: 4000

@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/repuestos?bajo_stock=quizas"
+method: GET
+queryParams:
+  bajo_stock: quizas
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Estado 400', () => pm.response.to.have.status(400));
+      pm.test('Error en: bajo_stock', () => pm.expect(pm.response.json().errores.map(e => e.campo).sort()).to.eql(["bajo_stock"]));
+    language: text/javascript
+order: 11000

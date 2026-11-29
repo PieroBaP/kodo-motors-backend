@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/api/repuestos/{{repuestoId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "stock": 0
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Estado 200', () => pm.response.to.have.status(200));
+      pm.test('Stock en 0', () => pm.expect(pm.response.json().stock).to.eql(0));
+    language: text/javascript
+order: 2000

@@ -1,0 +1,25 @@
+$kind: http-request
+url: "{{baseUrl}}/api/catalogo"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "modelo": "CX-50",
+      "version": "Prueba validación",
+      "anio": 2026,
+      "precio_usd": 41990,
+      "stock": -1,
+      "combustible": "hibrido",
+      "transmision": "automatica",
+      "destacado": true
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Estado 400', () => pm.response.to.have.status(400));
+      pm.test('Error en: stock', () => pm.expect(pm.response.json().errores.map(e => e.campo).sort()).to.eql(["stock"]));
+    language: text/javascript
+order: 6000

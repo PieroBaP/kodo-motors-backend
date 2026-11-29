@@ -4,6 +4,8 @@ jest.mock('../../src/repositories/repuestos.repository');
 
 const repo = require('../../src/repositories/repuestos.repository');
 const { request, app, esperarError, camposConError } = require('../helpers/api');
+// Sesión de admin: estas pruebas revisan reglas de negocio; la seguridad tiene sus propias pruebas
+const api = require('../helpers/sesion').comoRol(app);
 
 // Un repuesto correcto: cada prueba cambia solo el campo que quiere revisar.
 const repuestoValido = {
@@ -28,7 +30,7 @@ const repuestoGuardado = {
   ubicacion: 'A-01',
 };
 
-const crear = (cambios) => request(app).post('/api/repuestos').send({ ...repuestoValido, ...cambios });
+const crear = (cambios) => api.post('/api/repuestos').send({ ...repuestoValido, ...cambios });
 
 beforeEach(() => {
   jest.resetAllMocks();
@@ -45,7 +47,7 @@ describe('POST /api/repuestos · casos válidos', () => {
   });
 
   test('201 · solo los campos obligatorios', async () => {
-    const res = await request(app).post('/api/repuestos').send({
+    const res = await api.post('/api/repuestos').send({
       codigo: 'KD1Y-33-28Z', nombre: 'Pastillas delanteras', modelo_compatible: 'Todos', precio: 260,
     });
 
@@ -78,7 +80,7 @@ describe('POST /api/repuestos · campos obligatorios', () => {
   });
 
   test('400 · cuerpo vacío: avisa de los 4 obligatorios a la vez', async () => {
-    const res = await request(app).post('/api/repuestos').send({});
+    const res = await api.post('/api/repuestos').send({});
 
     esperarError(res, 400, 'VALIDACION');
     expect(camposConError(res)).toEqual(['codigo', 'modelo_compatible', 'nombre', 'precio']);
@@ -149,7 +151,7 @@ describe('PUT /api/repuestos/:id · actualización parcial', () => {
   });
 
   test('200 · se puede enviar solo el stock', async () => {
-    const res = await request(app).put('/api/repuestos/1').send({ stock: 25 });
+    const res = await api.put('/api/repuestos/1').send({ stock: 25 });
 
     expect(res.status).toBe(200);
     expect(repo.update.mock.calls[0][1]).toMatchObject({ stock: 25, nombre: 'Filtro de aceite' });
@@ -161,7 +163,7 @@ describe('PUT /api/repuestos/:id · actualización parcial', () => {
     ['nombre vacío', { nombre: '' }, 'nombre'],
     ['enviar activo', { activo: 1 }, 'activo'],
   ])('400 · %s: si el campo viene, se valida', async (_nombre, cambios, campoEsperado) => {
-    const res = await request(app).put('/api/repuestos/1').send(cambios);
+    const res = await api.put('/api/repuestos/1').send(cambios);
 
     esperarError(res, 400, 'VALIDACION');
     expect(camposConError(res)).toEqual([campoEsperado]);
@@ -173,7 +175,7 @@ describe('GET /api/repuestos · filtros', () => {
   beforeEach(() => repo.findAll.mockResolvedValue([]));
 
   test('200 · filtros correctos', async () => {
-    const res = await request(app).get('/api/repuestos?modelo_compatible=CX-5&bajo_stock=true');
+    const res = await api.get('/api/repuestos?modelo_compatible=CX-5&bajo_stock=true');
 
     expect(res.status).toBe(200);
   });
@@ -183,7 +185,7 @@ describe('GET /api/repuestos · filtros', () => {
     ['bajo_stock que no es true/false', 'bajo_stock=quizas', 'bajo_stock'],
     ['incluir_inactivos que no es true/false', 'incluir_inactivos=1', 'incluir_inactivos'],
   ])('400 · %s', async (_nombre, consulta, campoEsperado) => {
-    const res = await request(app).get(`/api/repuestos?${consulta}`);
+    const res = await api.get(`/api/repuestos?${consulta}`);
 
     esperarError(res, 400, 'VALIDACION');
     expect(camposConError(res)).toEqual([campoEsperado]);

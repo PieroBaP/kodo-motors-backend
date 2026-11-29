@@ -19,7 +19,8 @@ async function findAll({ modelo_compatible, bajo_stock, incluir_inactivos } = {}
     params.push(modelo_compatible);
   }
 
-  if (bajo_stock === 'true' || bajo_stock === true) {
+  // El validador admite true/1: ambos activan el filtro (antes '1' se ignoraba en silencio)
+  if (bajo_stock === 'true' || bajo_stock === '1' || bajo_stock === true) {
     sql += ' AND stock <= stock_minimo';
   }
 

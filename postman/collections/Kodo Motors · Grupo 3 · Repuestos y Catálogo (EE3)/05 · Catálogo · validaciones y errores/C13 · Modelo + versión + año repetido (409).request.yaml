@@ -1,0 +1,25 @@
+$kind: http-request
+url: "{{baseUrl}}/api/catalogo"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "modelo": "CX-50",
+      "version": "{{versionNueva}}",
+      "anio": 2026,
+      "precio_usd": 41990,
+      "stock": 2,
+      "combustible": "hibrido",
+      "transmision": "automatica",
+      "destacado": true
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Estado 409', () => pm.response.to.have.status(409));
+      pm.test('tipo = CONFLICTO', () => pm.expect(pm.response.json().tipo).to.eql('CONFLICTO'));
+    language: text/javascript
+order: 9000

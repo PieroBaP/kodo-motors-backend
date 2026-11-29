@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{baseUrl}}/api/repuestos"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "codigo": "ZZ99-00-001",
+      "nombre": "Bujía de iridio",
+      "modelo_compatible": "Corolla",
+      "precio": 68.5,
+      "stock": 3,
+      "stock_minimo": 2,
+      "ubicacion": "C-07"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Estado 400', () => pm.response.to.have.status(400));
+      pm.test('Error en: modelo_compatible', () => pm.expect(pm.response.json().errores.map(e => e.campo).sort()).to.eql(["modelo_compatible"]));
+    language: text/javascript
+order: 5000

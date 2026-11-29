@@ -7,16 +7,25 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "test": "jest --runInBand",
-    "test:verbose": "jest --runInBand --verbose",
     "test:unit": "jest --runInBand tests/unit",
+    "test:functional": "jest --runInBand tests/functional",
     "test:integracion": "jest --runInBand tests/integracion",
-    "test:suite": "node test-suite.js",
-    "cobertura": "jest --runInBand --coverage",
+    "test:reservas": "jest --runInBand tests/unit/reservas",
+    "test:watch": "jest --watch",
+    "test:verbose": "jest --runInBand --verbose",
+    "test:legacy": "node test-suite.js",
     "test:postman": "npx newman run postman/kodo-motors-manejo-errores.postman_collection.json",
+    "test:postman:sedes-servicios": "npx newman run postman/kodo-sedes-servicios-pruebas.postman_collection.json",
+    "coverage": "jest --runInBand --coverage",
     "bd:levantar": "docker compose up -d",
     "bd:detener": "docker compose down",
     "bd:reiniciar": "docker compose down -v && docker compose up -d",
-    "test:reservas": "jest --runInBand tests/unit/reservas"
+    "usuarios:crear-admin": "node scripts/crear-admin.js",
+    "test:postman:clientes-vehiculos": "npx newman run postman/kodo-clientes-vehiculos.postman_collection.json",
+    "test:postman:taller": "npx newman run postman/kodo-taller.postman_collection.json",
+    "test:postman:comercial": "npx newman run postman/kodo-comercial.postman_collection.json",
+    "test:bd": "node -e \"process.env.PRUEBAS_BD='1'; require('jest').run(['--runInBand', 'tests/bd'])\"",
+    "test:postman:publico": "npx newman run postman/kodo-portal-publico.postman_collection.json"
   },
   "keywords": [
     "kodo-motors",
@@ -28,20 +37,18 @@
   "author": "Equipos E03, u2 y Grupo1-4 · EE2 Fundamentos de Desarrollo Back-End, UCAL",
   "license": "ISC",
   "private": true,
-  "jest": {
-    "testEnvironment": "node",
-    "roots": [
-      "<rootDir>/tests"
-    ]
-  },
   "engines": {
     "node": ">=18"
   },
   "dependencies": {
+    "bcryptjs": "3.0.3",
     "cors": "~2.8.5",
     "dotenv": "~17.4.2",
     "express": "~5.2.1",
+    "express-rate-limit": "8.7.4",
     "express-validator": "^7.3.2",
+    "helmet": "8.3.0",
+    "jsonwebtoken": "9.0.3",
     "mysql2": "~3.24.6"
   },
   "devDependencies": {

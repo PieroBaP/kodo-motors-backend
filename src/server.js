@@ -3,10 +3,19 @@ require('dotenv').config({ quiet: true });
 
 const app = require('./app');
 const { probarConexion } = require('./config/db');
+const { validarEntorno } = require('./config/entorno');
 
 const puerto = Number(process.env.PORT) || 4000;
 
 async function iniciarServidor() {
+  // Sin secretos no se arranca: una API con JWT_SECRET vacío firmaría tokens con cualquier cosa
+  const problemas = validarEntorno();
+  if (problemas.length) {
+    console.error('✘ El .env está incompleto. Copia las variables desde .env.example:');
+    problemas.forEach((problema) => console.error(`  - ${problema}`));
+    process.exit(1);
+  }
+
   try {
     const infoBase = await probarConexion();
     console.log(`✔ Conectado a MySQL ${infoBase.version} · base de datos: ${infoBase.base}`);

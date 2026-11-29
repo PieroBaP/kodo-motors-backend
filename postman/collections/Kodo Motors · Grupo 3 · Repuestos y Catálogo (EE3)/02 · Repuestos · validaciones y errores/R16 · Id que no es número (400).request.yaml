@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/api/repuestos/abc"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Estado 400', () => pm.response.to.have.status(400));
+      pm.test('Error en: id', () => pm.expect(pm.response.json().errores.map(e => e.campo).sort()).to.eql(["id"]));
+    language: text/javascript
+order: 10000

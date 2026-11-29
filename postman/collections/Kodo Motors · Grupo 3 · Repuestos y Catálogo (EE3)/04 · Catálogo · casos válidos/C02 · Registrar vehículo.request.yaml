@@ -1,0 +1,31 @@
+$kind: http-request
+url: "{{baseUrl}}/api/catalogo"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "modelo": "CX-50",
+      "version": "{{versionNueva}}",
+      "anio": 2026,
+      "precio_usd": 41990,
+      "stock": 2,
+      "combustible": "hibrido",
+      "transmision": "automatica",
+      "destacado": true
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      // Versión distinta en cada ejecución: modelo + versión + año no se puede repetir
+      pm.collectionVariables.set('versionNueva', 'G3 ' + String(Date.now()).slice(-8));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('Estado 201', () => pm.response.to.have.status(201));
+      pm.test('Guarda el id para las siguientes peticiones', () => pm.collectionVariables.set('catalogoId', pm.response.json().id));
+      pm.test('Es el modelo enviado', () => pm.expect(pm.response.json().modelo).to.eql('CX-50'));
+    language: text/javascript
+order: 2000

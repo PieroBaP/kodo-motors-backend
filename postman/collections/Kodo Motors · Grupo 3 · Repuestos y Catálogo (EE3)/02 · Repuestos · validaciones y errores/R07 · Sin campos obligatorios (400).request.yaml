@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{baseUrl}}/api/repuestos"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: "{}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Estado 400', () => pm.response.to.have.status(400));
+      pm.test('tipo = VALIDACION', () => pm.expect(pm.response.json().tipo).to.eql('VALIDACION'));
+      pm.test('Error en: codigo, nombre, modelo_compatible, precio', () => pm.expect(pm.response.json().errores.map(e => e.campo).sort()).to.eql(["codigo", "modelo_compatible", "nombre", "precio"]));
+    language: text/javascript
+order: 1000
