@@ -49,7 +49,7 @@ enrutador.use('/usuarios', proteger('usuarios'), paginacion, rutasUsuarios);
 enrutador.use('/sedes', proteger('sedes'), paginacion, rutasSedes);
 enrutador.use('/servicios', proteger('servicios'), paginacion, rutasServicios);
 enrutador.use('/catalogo', proteger('catalogo'), paginacion, rutasCatalogo);
-enrutador.use('/reservas', proteger('reservas'), paginacion, rutasReservas);
+enrutador.use('/reservas', rutasReservas);
 enrutador.use('/repuestos', proteger('repuestos'), paginacion, rutasRepuestos);
 enrutador.use('/encuestas', proteger('encuestas'), paginacion, rutasEncuestas);
 enrutador.use('/clientes', proteger('clientes'), paginacion, rutasClientes);
